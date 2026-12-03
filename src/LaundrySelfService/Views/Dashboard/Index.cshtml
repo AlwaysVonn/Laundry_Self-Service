@@ -1,3 +1,4 @@
+@model DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
 }
@@ -7,14 +8,183 @@
         <h1 class="page-title">Dashboard</h1>
         <p class="page-subtitle">Ringkasan operasional laundry hari ini.</p>
     </div>
+    <a class="btn btn-brand" asp-controller="Transaksi" asp-action="Create">
+        <i class="bi bi-plus-lg me-1"></i>Transaksi Baru
+    </a>
 </div>
 
-<div class="card">
-    <div class="card-body">
-        <div class="empty-state">
-            <i class="bi bi-speedometer2"></i>
-            <h2 class="h5 fw-bold text-dark">Selamat datang</h2>
-            <p class="mb-0">Ringkasan mesin, transaksi, dan pendapatan akan tampil di halaman ini.</p>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Mesin Tersedia</div>
+                    <div class="stat-value">@Model.AvailableMachines</div>
+                </div>
+                <span class="stat-icon"><i class="bi bi-check2-circle text-success"></i></span>
+            </div>
+            <div class="small text-muted mt-2">@Model.InUseMachines dipakai · @Model.OutOfServiceMachines perbaikan</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Sedang Dipakai</div>
+                    <div class="stat-value">@Model.InUseMachines</div>
+                </div>
+                <span class="stat-icon"><i class="bi bi-cpu text-warning"></i></span>
+            </div>
+            <div class="small text-muted mt-2">@Model.Running.Count transaksi berjalan</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Transaksi Hari Ini</div>
+                    <div class="stat-value">@Model.TodayTransactions</div>
+                </div>
+                <span class="stat-icon"><i class="bi bi-receipt text-primary"></i></span>
+            </div>
+            <div class="small text-muted mt-2">Tidak termasuk transaksi dibatalkan</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="stat-label">Pendapatan Hari Ini</div>
+                    <div class="stat-value fs-5">@Labels.Rupiah(Model.TodayRevenue)</div>
+                </div>
+                <span class="stat-icon"><i class="bi bi-wallet2 text-success"></i></span>
+            </div>
+            <div class="small text-muted mt-2">Berdasarkan pembayaran tercatat</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-activity me-1"></i>Transaksi Berjalan</span>
+                <span class="badge badge-soft-info">@Model.Running.Count aktif</span>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Running.Count == 0)
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-cup-hot"></i>
+                        <p class="mb-0">Tidak ada mesin yang sedang dipakai.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Kode</th>
+                                    <th>Pelanggan</th>
+                                    <th>Mesin</th>
+                                    <th>Selesai ±</th>
+                                    <th>Sisa</th>
+                                    <th class="text-end">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Running)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Transaksi" asp-action="Details" asp-route-id="@item.TransactionId"
+                                               class="fw-semibold text-decoration-none">@item.Code</a>
+                                        </td>
+                                        <td>@item.CustomerName</td>
+                                        <td>@item.MachineCode</td>
+                                        <td>@Labels.Time(item.EndTime)</td>
+                                        <td>
+                                            @if (item.IsOverdue)
+                                            {
+                                                <span class="badge badge-soft-danger">Lewat estimasi</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-soft-warning">@Labels.Duration(item.RemainingMinutes)</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <form asp-action="Finish" method="post" class="d-inline"
+                                                  data-confirm="Tandai transaksi @item.Code selesai?">
+                                                <input type="hidden" name="id" value="@item.TransactionId" />
+                                                <button type="submit" class="btn btn-sm btn-soft">
+                                                    <i class="bi bi-check2-circle me-1"></i>Selesai
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-box-seam me-1"></i>Stok Rendah</span>
+                <a class="small text-decoration-none" asp-controller="Produk" asp-action="Index">Kelola</a>
+            </div>
+            <div class="card-body">
+                @if (Model.LowStock.Count == 0)
+                {
+                    <div class="text-muted small">Semua stok produk aman.</div>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var product in Model.LowStock)
+                        {
+                            <li class="d-flex justify-content-between align-items-center py-1">
+                                <span class="small">@product.Name</span>
+                                <span class="badge badge-soft-danger">
+                                    @product.StockQty / min @product.MinStock
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-tools me-1"></i>Pengingat Servis</div>
+            <div class="card-body">
+                @if (Model.ServiceReminders.Count == 0)
+                {
+                    <div class="text-muted small">Semua mesin sudah diservis dalam 30 hari terakhir.</div>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var reminder in Model.ServiceReminders)
+                        {
+                            <li class="d-flex justify-content-between align-items-center py-1">
+                                <span class="small">@reminder.MachineCode</span>
+                                <span class="small text-muted">
+                                    @(reminder.DaysSinceService is null
+                                        ? "Belum pernah"
+                                        : $"{reminder.DaysSinceService} hari lalu")
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
     </div>
 </div>
