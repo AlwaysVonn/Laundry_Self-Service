@@ -194,6 +194,132 @@
         })();
     }
 
+    // ---------- Dashboard auto refresh ----------
+    var dashboardToasts = document.getElementById('dashboardToasts');
+    if (dashboardToasts) {
+        (function () {
+            var refreshMs = 30000;
+            var initialScript = document.getElementById('dashboardInitialRunning');
+            var previous = {};
+
+            try {
+                var seeded = initialScript ? JSON.parse(initialScript.textContent) : [];
+                seeded.forEach(function (item) {
+                    previous[item.id] = item;
+                });
+            } catch (error) {
+                previous = {};
+            }
+
+            var rupiah = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+            function formatRupiah(value) {
+                return 'Rp ' + rupiah.format(Math.max(0, Math.round(value || 0)));
+            }
+
+            function setText(name, value) {
+                document.querySelectorAll('[data-stat="' + name + '"]').forEach(function (element) {
+                    element.textContent = value;
+                });
+            }
+
+            function setStamp(text) {
+                var stamp = document.querySelector('[data-stat="lastUpdated"]');
+                if (stamp) {
+                    stamp.textContent = text;
+                }
+            }
+
+            function nowLabel() {
+                return 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+
+            function showToast(message) {
+                if (!window.bootstrap || !window.bootstrap.Toast) {
+                    return;
+                }
+
+                var toast = document.createElement('div');
+                toast.className = 'toast align-items-center text-bg-success border-0';
+                toast.setAttribute('role', 'alert');
+                toast.setAttribute('aria-live', 'assertive');
+                toast.setAttribute('aria-atomic', 'true');
+                toast.innerHTML = '<div class="d-flex">'
+                    + '<div class="toast-body"><i class="bi bi-check2-circle me-1"></i>' + message + '</div>'
+                    + '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tutup"></button>'
+                    + '</div>';
+                dashboardToasts.appendChild(toast);
+                toast.addEventListener('hidden.bs.toast', function () {
+                    toast.remove();
+                });
+                new window.bootstrap.Toast(toast, { delay: 8000 }).show();
+            }
+
+            function apply(data) {
+                setText('availableMachines', data.availableMachines);
+                setText('inUseMachines', data.inUseMachines);
+                setText('inUseSummary', data.inUseMachines);
+                setText('outOfServiceMachines', data.outOfServiceMachines);
+                setText('todayTransactions', data.todayTransactions);
+                setText('runningCountText', data.running.length);
+                setText('runningCount', data.running.length + ' aktif');
+
+                var revenue = document.querySelector('[data-stat="todayRevenue"]');
+                if (revenue) {
+                    revenue.dataset.value = data.todayRevenue;
+                    revenue.textContent = formatRupiah(data.todayRevenue);
+                }
+
+                var current = {};
+                data.running.forEach(function (item) {
+                    current[item.transactionId] = {
+                        id: item.transactionId,
+                        code: item.code,
+                        machineCode: item.machineCode
+                    };
+                });
+
+                Object.keys(previous).forEach(function (id) {
+                    if (!current[id]) {
+                        var done = previous[id];
+                        showToast('Mesin ' + done.machineCode + ' selesai (' + done.code + ').');
+                    }
+                });
+
+                previous = current;
+                setStamp(nowLabel());
+            }
+
+            function poll() {
+                fetch('/api/v1/dashboard/summary', {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin'
+                })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error('HTTP ' + response.status);
+                        }
+
+                        return response.json();
+                    })
+                    .then(apply)
+                    .catch(function () {
+                        setStamp('Gagal memperbarui, mencoba lagi...');
+                    })
+                    .finally(function () {
+                        window.setTimeout(poll, refreshMs);
+                    });
+            }
+
+            setStamp(nowLabel());
+            window.setTimeout(poll, refreshMs);
+        })();
+    }
+
     // ---------- New transaction form ----------
     var transactionForm = document.getElementById('transactionForm');
     if (!transactionForm) {

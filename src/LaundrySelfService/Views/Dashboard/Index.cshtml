@@ -8,10 +8,20 @@
         <h1 class="page-title">Dashboard</h1>
         <p class="page-subtitle">Ringkasan operasional laundry hari ini.</p>
     </div>
-    <a class="btn btn-brand" asp-controller="Transaksi" asp-action="Create">
-        <i class="bi bi-plus-lg me-1"></i>Transaksi Baru
-    </a>
+    <div class="text-end">
+        <a class="btn btn-brand" asp-controller="Transaksi" asp-action="Create">
+            <i class="bi bi-plus-lg me-1"></i>Transaksi Baru
+        </a>
+        <div class="small text-muted mt-1" data-stat="lastUpdated"></div>
+    </div>
 </div>
+
+<div class="toast-container position-fixed top-0 end-0 p-3" id="dashboardToasts"></div>
+
+<script type="application/json" id="dashboardInitialRunning">
+@Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    Model.Running.Select(r => new { id = r.TransactionId, code = r.Code, machineCode = r.MachineCode })))
+</script>
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
@@ -19,11 +29,14 @@
             <div class="d-flex align-items-start justify-content-between">
                 <div>
                     <div class="stat-label">Mesin Tersedia</div>
-                    <div class="stat-value">@Model.AvailableMachines</div>
+                    <div class="stat-value" data-stat="availableMachines">@Model.AvailableMachines</div>
                 </div>
                 <span class="stat-icon"><i class="bi bi-check2-circle text-success"></i></span>
             </div>
-            <div class="small text-muted mt-2">@Model.InUseMachines dipakai · @Model.OutOfServiceMachines perbaikan</div>
+            <div class="small text-muted mt-2">
+                <span data-stat="inUseSummary">@Model.InUseMachines</span> dipakai ·
+                <span data-stat="outOfServiceMachines">@Model.OutOfServiceMachines</span> perbaikan
+            </div>
         </div>
     </div>
     <div class="col-6 col-xl-3">
@@ -31,11 +44,11 @@
             <div class="d-flex align-items-start justify-content-between">
                 <div>
                     <div class="stat-label">Sedang Dipakai</div>
-                    <div class="stat-value">@Model.InUseMachines</div>
+                    <div class="stat-value" data-stat="inUseMachines">@Model.InUseMachines</div>
                 </div>
                 <span class="stat-icon"><i class="bi bi-cpu text-warning"></i></span>
             </div>
-            <div class="small text-muted mt-2">@Model.Running.Count transaksi berjalan</div>
+            <div class="small text-muted mt-2"><span data-stat="runningCountText">@Model.Running.Count</span> transaksi berjalan</div>
         </div>
     </div>
     <div class="col-6 col-xl-3">
@@ -43,7 +56,7 @@
             <div class="d-flex align-items-start justify-content-between">
                 <div>
                     <div class="stat-label">Transaksi Hari Ini</div>
-                    <div class="stat-value">@Model.TodayTransactions</div>
+                    <div class="stat-value" data-stat="todayTransactions">@Model.TodayTransactions</div>
                 </div>
                 <span class="stat-icon"><i class="bi bi-receipt text-primary"></i></span>
             </div>
@@ -55,7 +68,10 @@
             <div class="d-flex align-items-start justify-content-between">
                 <div>
                     <div class="stat-label">Pendapatan Hari Ini</div>
-                    <div class="stat-value fs-5">@Labels.Rupiah(Model.TodayRevenue)</div>
+                    <div class="stat-value fs-5" data-stat="todayRevenue"
+                         data-value="@Model.TodayRevenue.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        @Labels.Rupiah(Model.TodayRevenue)
+                    </div>
                 </div>
                 <span class="stat-icon"><i class="bi bi-wallet2 text-success"></i></span>
             </div>
@@ -69,7 +85,7 @@
         <div class="card h-100">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <span><i class="bi bi-activity me-1"></i>Transaksi Berjalan</span>
-                <span class="badge badge-soft-info">@Model.Running.Count aktif</span>
+                <span class="badge badge-soft-info" data-stat="runningCount">@Model.Running.Count aktif</span>
             </div>
             <div class="card-body p-0">
                 @if (Model.Running.Count == 0)
