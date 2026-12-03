@@ -1,0 +1,193 @@
+@model NewTransactionViewModel
+@{
+    ViewData["Title"] = "Transaksi Baru";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Transaksi Baru</h1>
+        <p class="page-subtitle">Pilih pelanggan, mesin, layanan, dan add-on. Total dihitung otomatis oleh sistem.</p>
+    </div>
+</div>
+
+<form id="transactionForm" asp-action="Create" method="post" data-disable-on-submit>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-person-badge me-1"></i>Data Transaksi</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CustomerId" class="form-label"></label>
+                            <input type="search" class="form-control mb-2" placeholder="Cari nama / nomor HP..."
+                                   data-filter-select="CustomerId" autocomplete="off" />
+                            <select asp-for="CustomerId" class="form-select">
+                                <option value="">-- Pilih pelanggan --</option>
+                                @foreach (var customer in Model.Customers)
+                                {
+                                    <option value="@customer.Id">@customer.Name — @customer.Phone</option>
+                                }
+                            </select>
+                            <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="MachineId" class="form-label"></label>
+                            <select asp-for="MachineId" class="form-select">
+                                <option value="">-- Pilih mesin tersedia --</option>
+                                @foreach (var machine in Model.Machines)
+                                {
+                                    <option value="@machine.Id" data-machine-type="@machine.Type">
+                                        @machine.Code · @machine.TypeLabel
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="MachineId" class="text-danger small"></span>
+                            @if (Model.Machines.Count == 0)
+                            {
+                                <div class="form-text text-danger">Tidak ada mesin tersedia saat ini.</div>
+                            }
+                        </div>
+
+                        <div class="col-md-8">
+                            <label asp-for="ServiceId" class="form-label"></label>
+                            <select asp-for="ServiceId" class="form-select">
+                                <option value="">-- Pilih layanan --</option>
+                                @foreach (var service in Model.Services)
+                                {
+                                    <option value="@service.Id"
+                                            data-machine-type="@service.MachineType"
+                                            data-duration="@service.DurationMinutes"
+                                            data-price="@service.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                        @service.Name — @Labels.Rupiah(service.Price) (@Labels.Duration(service.DurationMinutes))
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                            <div class="form-text">Layanan otomatis difilter sesuai tipe mesin yang dipilih.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-basket me-1"></i>Add-on</span>
+                    <button type="button" class="btn btn-sm btn-soft" id="addItem">
+                        <i class="bi bi-plus-lg me-1"></i>Tambah Add-on
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Produk</th>
+                                    <th style="width: 110px;">Jumlah</th>
+                                    <th class="text-end" style="width: 130px;">Subtotal</th>
+                                    <th style="width: 60px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemRows"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyItems" class="text-center text-muted py-4">
+                        Belum ada add-on. Klik <strong>Tambah Add-on</strong> bila pelanggan membeli produk.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card position-sticky" style="top: 1rem;">
+                <div class="card-header"><i class="bi bi-receipt me-1"></i>Ringkasan</div>
+                <div class="card-body">
+                    <dl class="row small mb-0">
+                        <dt class="col-6 fw-normal text-muted">Layanan</dt>
+                        <dd class="col-6 text-end mb-2" id="summaryService">Rp 0</dd>
+                        <dt class="col-6 fw-normal text-muted">Add-on</dt>
+                        <dd class="col-6 text-end mb-2" id="summaryItems">Rp 0</dd>
+                        <dt class="col-6 fw-normal text-muted">Mulai</dt>
+                        <dd class="col-6 text-end mb-2" id="summaryStart">-</dd>
+                        <dt class="col-6 fw-normal text-muted">Selesai ±</dt>
+                        <dd class="col-6 text-end mb-2" id="summaryEnd">-</dd>
+                    </dl>
+
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-2">
+                        <span class="fw-semibold">Total</span>
+                        <span class="fs-5 fw-bold text-primary" id="summaryTotal">Rp 0</span>
+                    </div>
+
+                    <hr />
+
+                    <div class="mb-3">
+                        <label asp-for="PaymentMethod" class="form-label"></label>
+                        <select asp-for="PaymentMethod" class="form-select">
+                            @foreach (var method in Enum.GetValues<PaymentMethod>())
+                            {
+                                <option value="@method">@Labels.PaymentMethodLabel(method)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label asp-for="PaymentAmount" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input asp-for="PaymentAmount" class="form-control" type="number" min="0" step="500"
+                                   placeholder="0" />
+                        </div>
+                        <span asp-validation-for="PaymentAmount" class="text-danger small"></span>
+                        <div class="form-text">Kosongkan bila pembayaran dilakukan setelah cuci.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Kembalian</span>
+                        <span class="fw-semibold" id="summaryChange">Rp 0</span>
+                    </div>
+                    <div id="paymentHint" class="small text-muted mb-3"></div>
+
+                    <button type="submit" class="btn btn-brand w-100">
+                        <i class="bi bi-check2-circle me-1"></i>Buat Transaksi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<template id="itemRowTemplate">
+    <tr class="item-row">
+        <td>
+            <select class="form-select form-select-sm item-product" name="Items[__index__].ProductId">
+                <option value="">-- Pilih produk --</option>
+                @foreach (var product in Model.Products)
+                {
+                    <option value="@product.Id"
+                            data-price="@product.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-stock="@product.StockQty">
+                        @product.Name — @Labels.Rupiah(product.UnitPrice) (stok @product.StockQty)
+                    </option>
+                }
+            </select>
+        </td>
+        <td>
+            <input class="form-control form-control-sm item-qty" type="number" min="1" step="1" value="1"
+                   name="Items[__index__].Quantity" />
+        </td>
+        <td class="text-end item-subtotal">Rp 0</td>
+        <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-item" title="Hapus" aria-label="Hapus add-on">
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+    </tr>
+</template>
+
+<script type="application/json" id="initialItems">@Json.Serialize(Model.Items)</script>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

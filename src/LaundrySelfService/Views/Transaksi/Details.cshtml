@@ -1,0 +1,145 @@
+@model TransactionDetailViewModel
+@{
+    var transaction = Model.Transaction;
+    ViewData["Title"] = $"Transaksi {transaction.TransactionCode}";
+    var addOnTotal = transaction.Items.Sum(i => i.SubTotal);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@transaction.TransactionCode</h1>
+        <p class="page-subtitle">
+            Dibuat @Labels.DateTimeValue(transaction.StartTime) oleh @transaction.User.FullName
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-soft" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Transaksi Baru</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-info-circle me-1"></i>Informasi Transaksi</span>
+                <span class="badge @Labels.TransactionStatusClass(transaction.Status)">
+                    @Labels.TransactionStatusLabel(transaction.Status)
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Pelanggan</div>
+                        <div class="fw-semibold">@transaction.Customer.FullName</div>
+                        <div class="small text-muted">@transaction.Customer.Phone</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Mesin</div>
+                        <div class="fw-semibold">@transaction.Machine.MachineCode</div>
+                        <div class="small text-muted">@Labels.MachineTypeLabel(transaction.Machine.Type)</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Layanan</div>
+                        <div class="fw-semibold">@transaction.Service.Name</div>
+                        <div class="small text-muted">@Labels.Duration(transaction.Service.DurationMinutes)</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Jadwal</div>
+                        <div class="fw-semibold">@Labels.Time(transaction.StartTime) — @Labels.Time(transaction.EndTime)</div>
+                        <div class="small text-muted">@Labels.Date(transaction.StartTime)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-list-check me-1"></i>Rincian Biaya</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-end">Harga</th>
+                                <th class="text-center" style="width: 90px;">Qty</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@transaction.Service.Name</div>
+                                    <div class="small text-muted">Paket layanan</div>
+                                </td>
+                                <td class="text-end">@Labels.Rupiah(transaction.Service.Price)</td>
+                                <td class="text-center">1</td>
+                                <td class="text-end">@Labels.Rupiah(transaction.Service.Price)</td>
+                            </tr>
+                            @foreach (var item in transaction.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@item.Product.Name</div>
+                                        <div class="small text-muted">Add-on</div>
+                                    </td>
+                                    <td class="text-end">@Labels.Rupiah(item.SubTotal / item.Quantity)</td>
+                                    <td class="text-center">@item.Quantity</td>
+                                    <td class="text-end">@Labels.Rupiah(item.SubTotal)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td colspan="3" class="text-end">Total</td>
+                                <td class="text-end">@Labels.Rupiah(transaction.TotalPrice)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-wallet2 me-1"></i>Pembayaran</span>
+                <span class="badge @Model.PaymentStatusClass">@Model.PaymentStatusLabel</span>
+            </div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-6 fw-normal text-muted">Total tagihan</dt>
+                    <dd class="col-6 text-end mb-2 fw-semibold">@Labels.Rupiah(transaction.TotalPrice)</dd>
+                    <dt class="col-6 fw-normal text-muted">Dibayar</dt>
+                    <dd class="col-6 text-end mb-2">@Labels.Rupiah(Model.TotalPaid)</dd>
+                    <dt class="col-6 fw-normal text-muted">Sisa</dt>
+                    <dd class="col-6 text-end mb-0 fw-semibold">@Labels.Rupiah(Model.Remaining)</dd>
+                </dl>
+
+                @if (transaction.Payments.Count == 0)
+                {
+                    <div class="alert alert-light border small mt-3 mb-0">
+                        Belum ada pembayaran tercatat.
+                    </div>
+                }
+                else
+                {
+                    <hr />
+                    <ul class="list-unstyled small mb-0">
+                        @foreach (var payment in transaction.Payments.OrderBy(p => p.PaidAt))
+                        {
+                            <li class="d-flex justify-content-between py-1">
+                                <span>
+                                    <i class="bi bi-check2-circle text-success me-1"></i>
+                                    @Labels.PaymentMethodLabel(payment.Method)
+                                    <span class="text-muted">· @Labels.Time(payment.PaidAt)</span>
+                                </span>
+                                <span class="fw-semibold">@Labels.Rupiah(payment.AmountPaid)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
