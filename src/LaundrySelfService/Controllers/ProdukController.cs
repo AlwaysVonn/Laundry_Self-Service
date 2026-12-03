@@ -1,0 +1,209 @@
+using LaundrySelfService.Data;
+using LaundrySelfService.Models;
+using LaundrySelfService.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace LaundrySelfService.Controllers;
+
+[Authorize(Roles = "Admin")]
+public class ProdukController(AppDbContext db) : Controller
+{
+    public async Task<IActionResult> Index(string? q, bool? lowStock, CancellationToken ct)
+    {
+        var query = db.Products.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim().ToLowerInvariant();
+            query = query.Where(p => p.Name.ToLower().Contains(term));
+        }
+
+        if (lowStock == true)
+        {
+            query = query.Where(p => p.StockQty < p.MinStock);
+        }
+
+        ViewData["Title"] = "Produk";
+        ViewBag.Query = q;
+        ViewBag.LowStock = lowStock == true;
+
+        var products = await query.OrderBy(p => p.Name).ToListAsync(ct);
+        return View(products);
+    }
+
+    [HttpGet]
+    public IActionResult Create()
+    {
+        ViewData["Title"] = "Tambah Produk";
+        return View(new ProductFormViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(ProductFormViewModel vm, CancellationToken ct)
+    {
+        ViewData["Title"] = "Tambah Produk";
+        Normalise(vm);
+
+        if (!ModelState.IsValid)
+        {
+            return View(vm);
+        }
+
+        db.Products.Add(new Product
+        {
+            Name = vm.Name,
+            UnitPrice = vm.UnitPrice,
+            StockQty = vm.StockQty,
+            MinStock = vm.MinStock
+        });
+
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = $"Produk {vm.Name} berhasil ditambahkan.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id, CancellationToken ct)
+    {
+        var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.ProductId == id, ct);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Edit Produk";
+        return View(ToForm(product));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, ProductFormViewModel vm, CancellationToken ct)
+    {
+        if (id != vm.ProductId)
+        {
+            return NotFound();
+        }
+
+        var product = await db.Products.FirstOrDefaultAsync(p => p.ProductId == id, ct);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Edit Produk";
+        Normalise(vm);
+
+        if (!ModelState.IsValid)
+        {
+            return View(vm);
+        }
+
+        product.Name = vm.Name;
+        product.UnitPrice = vm.UnitPrice;
+        product.StockQty = vm.StockQty;
+        product.MinStock = vm.MinStock;
+
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = $"Produk {product.Name} berhasil diperbarui.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Restock(int id, CancellationToken ct)
+    {
+        var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.ProductId == id, ct);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Restock Produk";
+        return View(ToRestock(product));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restock(RestockViewModel vm, CancellationToken ct)
+    {
+        var product = await db.Products.FirstOrDefaultAsync(p => p.ProductId == vm.ProductId, ct);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Restock Produk";
+
+        if (!ModelState.IsValid)
+        {
+            vm.ProductName = product.Name;
+            vm.CurrentStock = product.StockQty;
+            return View(vm);
+        }
+
+        product.StockQty += vm.Quantity;
+        await db.SaveChangesAsync(ct);
+
+        TempData["Success"] = $"Stok {product.Name} ditambah {vm.Quantity} menjadi {product.StockQty}.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.ProductId == id, ct);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Hapus Produk";
+        ViewBag.HasTransactions = await db.TransactionItems.AnyAsync(i => i.ProductId == id, ct);
+        return View(product);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(int id, CancellationToken ct)
+    {
+        var product = await db.Products.FirstOrDefaultAsync(p => p.ProductId == id, ct);
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        if (await db.TransactionItems.AnyAsync(i => i.ProductId == id, ct))
+        {
+            TempData["Error"] = $"Produk {product.Name} tidak dapat dihapus karena pernah dipakai pada transaksi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        db.Products.Remove(product);
+        await db.SaveChangesAsync(ct);
+        TempData["Success"] = $"Produk {product.Name} berhasil dihapus.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private static void Normalise(ProductFormViewModel vm)
+    {
+        vm.Name = vm.Name.Trim();
+    }
+
+    private static ProductFormViewModel ToForm(Product product) => new()
+    {
+        ProductId = product.ProductId,
+        Name = product.Name,
+        UnitPrice = product.UnitPrice,
+        StockQty = product.StockQty,
+        MinStock = product.MinStock
+    };
+
+    private static RestockViewModel ToRestock(Product product) => new()
+    {
+        ProductId = product.ProductId,
+        ProductName = product.Name,
+        CurrentStock = product.StockQty
+    };
+}

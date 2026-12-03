@@ -1,0 +1,31 @@
+@model ProductFormViewModel
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="Contoh: Deterjen Sachet" autocomplete="off" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="UnitPrice" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text">Rp</span>
+            <input asp-for="UnitPrice" class="form-control" type="number" min="0" step="500" />
+        </div>
+        <span asp-validation-for="UnitPrice" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="StockQty" class="form-label"></label>
+        <input asp-for="StockQty" class="form-control" type="number" min="0" step="1" />
+        <span asp-validation-for="StockQty" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="MinStock" class="form-label"></label>
+        <input asp-for="MinStock" class="form-control" type="number" min="0" step="1" />
+        <span asp-validation-for="MinStock" class="text-danger small"></span>
+        <div class="form-text">Peringatan stok rendah muncul saat stok di bawah angka ini.</div>
+    </div>
+</div>

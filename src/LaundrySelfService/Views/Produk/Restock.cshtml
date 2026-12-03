@@ -1,0 +1,45 @@
+@model RestockViewModel
+@{
+    ViewData["Title"] = "Restock Produk";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Restock Produk</h1>
+        <p class="page-subtitle">Tambah stok untuk @Model.ProductName.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted">Stok saat ini</span>
+                    <span class="fs-5 fw-bold">@Model.CurrentStock</span>
+                </div>
+
+                <form asp-action="Restock" method="post" data-disable-on-submit>
+                    <input type="hidden" asp-for="ProductId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="Quantity" class="form-label"></label>
+                        <input asp-for="Quantity" class="form-control" type="number" min="1" step="1" />
+                        <span asp-validation-for="Quantity" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-brand"><i class="bi bi-arrow-repeat me-1"></i>Tambah Stok</button>
+                        <a class="btn btn-light" asp-action="Index">Batal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

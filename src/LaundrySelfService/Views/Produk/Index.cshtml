@@ -1,0 +1,105 @@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Produk";
+    var q = ViewBag.Query as string;
+    var lowStock = ViewBag.LowStock == true;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Produk</h1>
+        <p class="page-subtitle">Kelola stok produk tambahan seperti deterjen dan pelembut.</p>
+    </div>
+    <a class="btn btn-brand" asp-action="Create">
+        <i class="bi bi-plus-lg me-1"></i>Tambah Produk
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label" for="q">Cari nama produk</label>
+                <input id="q" name="q" value="@q" class="form-control" placeholder="Contoh: Deterjen" />
+            </div>
+            <div class="col-md-3">
+                <div class="form-check mt-4 pt-2">
+                    <input id="lowStock" name="lowStock" value="true" type="checkbox" class="form-check-input"
+                           checked="@lowStock" />
+                    <label class="form-check-label" for="lowStock">Hanya stok rendah</label>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-soft flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a class="btn btn-light" asp-action="Index">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>Harga</th>
+                    <th>Stok</th>
+                    <th>Stok Min</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="bi bi-box-seam"></i>
+                                <p class="mb-0">Belum ada produk yang cocok dengan filter.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var product in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@product.Name</td>
+                            <td>@Labels.Rupiah(product.UnitPrice)</td>
+                            <td>@product.StockQty</td>
+                            <td>@product.MinStock</td>
+                            <td>
+                                @if (product.StockQty == 0)
+                                {
+                                    <span class="badge badge-soft-danger">Habis</span>
+                                }
+                                else if (product.StockQty < product.MinStock)
+                                {
+                                    <span class="badge badge-soft-warning">Stok Rendah</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-soft-success">Aman</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-success" asp-action="Restock" asp-route-id="@product.ProductId" title="Restock">
+                                    <i class="bi bi-arrow-repeat"></i>
+                                </a>
+                                <a class="btn btn-sm btn-soft" asp-action="Edit" asp-route-id="@product.ProductId" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@product.ProductId" title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

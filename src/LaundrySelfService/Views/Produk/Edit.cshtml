@@ -1,0 +1,31 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "Edit Produk";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Produk</h1>
+        <p class="page-subtitle">Perbarui data produk @Model.Name.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Edit" method="post" data-disable-on-submit>
+            <input type="hidden" asp-for="ProductId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+            <partial name="_Form" model="Model" />
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-brand"><i class="bi bi-save me-1"></i>Simpan Perubahan</button>
+                <a class="btn btn-light" asp-action="Index">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
