@@ -65,7 +65,12 @@
 
     // Prevent double submits: disable the submit button while the form posts.
     document.querySelectorAll('form[data-disable-on-submit]').forEach(function (form) {
-        form.addEventListener('submit', function () {
+        form.addEventListener('submit', function (event) {
+            if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+                return;
+            }
+
             var button = form.querySelector('button[type="submit"]');
             if (!button || button.disabled) {
                 return;
@@ -77,7 +82,18 @@
         });
     });
 
-    // Searchable <select>: type in the input to hide non-matching options.
+    // Confirmation for actions that are not part of a disable-on-submit form.
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        if (form.hasAttribute('data-disable-on-submit')) {
+            return;
+        }
+
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
     document.querySelectorAll('[data-filter-select]').forEach(function (input) {
         var select = document.getElementById(input.dataset.filterSelect);
         if (!select) {
@@ -96,6 +112,87 @@
             });
         });
     });
+
+    // ---------- Edit add-on form ----------
+    var editForm = document.getElementById('editItemsForm');
+    if (editForm) {
+        (function () {
+            var rows = document.getElementById('editItemRows');
+            var template = document.getElementById('editItemRowTemplate');
+            var addButton = document.getElementById('editAddItem');
+            var totalElement = document.getElementById('editItemsTotal');
+
+            if (!rows || !template) {
+                return;
+            }
+
+            var nextIndex = parseInt(rows.dataset.nextIndex || '0', 10);
+            var formatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+            function formatRupiah(value) {
+                return 'Rp ' + formatter.format(Math.max(0, Math.round(value || 0)));
+            }
+
+            function refresh() {
+                var total = 0;
+
+                rows.querySelectorAll('.item-row').forEach(function (row) {
+                    var select = row.querySelector('.item-product');
+                    var option = select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+                    var price = option && option.dataset.price ? parseFloat(option.dataset.price) : 0;
+                    var quantity = parseInt(row.querySelector('.item-qty').value, 10) || 0;
+                    var subtotal = price * Math.max(0, quantity);
+
+                    row.querySelector('.item-subtotal').textContent = formatRupiah(subtotal);
+                    total += subtotal;
+                });
+
+                totalElement.textContent = formatRupiah(total);
+            }
+
+            function addRow() {
+                var index = nextIndex++;
+                var fragment = template.content.cloneNode(true);
+                var row = fragment.querySelector('.item-row');
+
+                row.querySelectorAll('[name]').forEach(function (element) {
+                    element.name = element.name.replace('__index__', index);
+                });
+
+                rows.appendChild(fragment);
+                refresh();
+            }
+
+            addButton.addEventListener('click', addRow);
+
+            rows.addEventListener('click', function (event) {
+                var button = event.target.closest('.remove-item');
+                if (!button) {
+                    return;
+                }
+
+                button.closest('.item-row').remove();
+                refresh();
+            });
+
+            rows.addEventListener('input', refresh);
+            rows.addEventListener('change', refresh);
+
+            editForm.addEventListener('submit', function () {
+                rows.querySelectorAll('.item-row').forEach(function (row) {
+                    if (!row.querySelector('.item-product').value) {
+                        row.remove();
+                    }
+                });
+            });
+
+            if (rows.children.length === 0) {
+                addRow();
+            }
+
+            refresh();
+        })();
+    }
 
     // ---------- New transaction form ----------
     var transactionForm = document.getElementById('transactionForm');

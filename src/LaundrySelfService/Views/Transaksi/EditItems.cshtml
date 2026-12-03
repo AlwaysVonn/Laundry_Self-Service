@@ -1,0 +1,122 @@
+@model EditTransactionItemsViewModel
+@{
+    ViewData["Title"] = $"Edit Add-on {Model.Code}";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Add-on</h1>
+        <p class="page-subtitle">@Model.Code · Paket layanan @Labels.Rupiah(Model.ServicePrice)</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Details" asp-route-id="@Model.TransactionId">
+        <i class="bi bi-arrow-left me-1"></i>Kembali
+    </a>
+</div>
+
+<form id="editItemsForm" asp-action="EditItems" method="post" data-disable-on-submit>
+    <input type="hidden" asp-for="TransactionId" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <span><i class="bi bi-basket me-1"></i>Daftar Add-on</span>
+            <button type="button" class="btn btn-sm btn-soft" id="editAddItem">
+                <i class="bi bi-plus-lg me-1"></i>Tambah Baris
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Produk</th>
+                            <th style="width: 110px;">Jumlah</th>
+                            <th class="text-end" style="width: 140px;">Subtotal</th>
+                            <th style="width: 60px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="editItemRows" data-next-index="@Model.Items.Count">
+                        @for (var index = 0; index < Model.Items.Count; index++)
+                        {
+                            var item = Model.Items[index];
+                            var product = Model.Products.FirstOrDefault(p => p.Id == item.ProductId);
+                            <tr class="item-row">
+                                <td>
+                                    <select class="form-select form-select-sm item-product" name="Items[@index].ProductId">
+                                        <option value="">-- Pilih produk --</option>
+                                        @foreach (var option in Model.Products)
+                                        {
+                                            <option value="@option.Id"
+                                                    selected="@(option.Id == item.ProductId)"
+                                                    data-price="@option.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                    data-stock="@option.StockQty">
+                                                @option.Name — @Labels.Rupiah(option.UnitPrice) (stok @option.StockQty)
+                                            </option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input class="form-control form-control-sm item-qty" type="number" min="1" step="1"
+                                           value="@item.Quantity" name="Items[@index].Quantity" />
+                                </td>
+                                <td class="text-end item-subtotal">
+                                    @Labels.Rupiah((product?.UnitPrice ?? 0) * item.Quantity)
+                                </td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-item"
+                                            title="Hapus" aria-label="Hapus add-on">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold">
+                            <td colspan="2" class="text-end">Total Add-on</td>
+                            <td class="text-end" id="editItemsTotal">Rp 0</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-brand"><i class="bi bi-save me-1"></i>Simpan Add-on</button>
+        <a class="btn btn-light" asp-action="Details" asp-route-id="@Model.TransactionId">Batal</a>
+    </div>
+</form>
+
+<template id="editItemRowTemplate">
+    <tr class="item-row">
+        <td>
+            <select class="form-select form-select-sm item-product" name="Items[__index__].ProductId">
+                <option value="">-- Pilih produk --</option>
+                @foreach (var product in Model.Products)
+                {
+                    <option value="@product.Id"
+                            data-price="@product.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-stock="@product.StockQty">
+                        @product.Name — @Labels.Rupiah(product.UnitPrice) (stok @product.StockQty)
+                    </option>
+                }
+            </select>
+        </td>
+        <td>
+            <input class="form-control form-control-sm item-qty" type="number" min="1" step="1" value="1"
+                   name="Items[__index__].Quantity" />
+        </td>
+        <td class="text-end item-subtotal">Rp 0</td>
+        <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-item" title="Hapus" aria-label="Hapus add-on">
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

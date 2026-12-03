@@ -10,7 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace LaundrySelfService.Controllers;
 
 [Authorize]
-public class TransaksiController(AppDbContext db, TransactionService transactions) : Controller
+public class TransaksiController(
+    AppDbContext db,
+    TransactionService transactions,
+    PaymentService payments) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken ct)
@@ -127,6 +130,139 @@ public class TransaksiController(AppDbContext db, TransactionService transaction
 
         ViewData["Title"] = $"Struk {transaction.TransactionCode}";
         return View(new TransactionDetailViewModel { Transaction = transaction });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pay(int id, PaymentMethod method, decimal amount, CancellationToken ct)
+    {
+        try
+        {
+            var result = await payments.AddAsync(id, method, amount, ct);
+            TempData["Success"] = result.Change > 0
+                ? $"Pembayaran dicatat. Kembalian {Labels.Rupiah(result.Change)}. Status: {result.Status}."
+                : $"Pembayaran dicatat. Status: {result.Status}.";
+        }
+        catch (BusinessRuleException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Finish(int id, CancellationToken ct)
+    {
+        try
+        {
+            await transactions.FinishAsync(id, ct);
+            TempData["Success"] = "Transaksi ditandai selesai dan mesin kembali tersedia.";
+        }
+        catch (BusinessRuleException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, CancellationToken ct)
+    {
+        try
+        {
+            await transactions.CancelAsync(id, ct);
+            TempData["Success"] = "Transaksi dibatalkan, stok dan mesin dikembalikan.";
+        }
+        catch (BusinessRuleException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditItems(int id, CancellationToken ct)
+    {
+        var transaction = await db.Transactions
+            .AsNoTracking()
+            .Include(t => t.Service)
+            .Include(t => t.Items)
+            .SingleOrDefaultAsync(t => t.TransactionId == id, ct);
+
+        if (transaction is null)
+        {
+            return NotFound();
+        }
+
+        if (transaction.Status != TransactionStatus.Running)
+        {
+            TempData["Error"] = "Add-on hanya dapat diubah pada transaksi berjalan.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var vm = new EditTransactionItemsViewModel
+        {
+            TransactionId = transaction.TransactionId,
+            Code = transaction.TransactionCode,
+            ServicePrice = transaction.Service.Price,
+            Items = transaction.Items
+                .Select(i => new TransactionItemInput { ProductId = i.ProductId, Quantity = i.Quantity })
+                .ToList()
+        };
+
+        await FillProductsAsync(vm, ct);
+        ViewData["Title"] = $"Edit Add-on {vm.Code}";
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditItems(EditTransactionItemsViewModel form, CancellationToken ct)
+    {
+        var transaction = await db.Transactions
+            .AsNoTracking()
+            .Include(t => t.Service)
+            .SingleOrDefaultAsync(t => t.TransactionId == form.TransactionId, ct);
+
+        if (transaction is null)
+        {
+            return NotFound();
+        }
+
+        form.Code = transaction.TransactionCode;
+        form.ServicePrice = transaction.Service.Price;
+        form.Items = form.Items.Where(i => i.ProductId > 0).ToList();
+
+        try
+        {
+            await transactions.UpdateItemsAsync(
+                form.TransactionId,
+                form.Items.Select(i => new NewTransactionItem(i.ProductId, i.Quantity)).ToList(),
+                ct);
+
+            TempData["Success"] = "Add-on transaksi berhasil diperbarui.";
+            return RedirectToAction(nameof(Details), new { id = form.TransactionId });
+        }
+        catch (BusinessRuleException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            await FillProductsAsync(form, ct);
+            ViewData["Title"] = $"Edit Add-on {form.Code}";
+            return View(form);
+        }
+    }
+
+    private async Task FillProductsAsync(EditTransactionItemsViewModel vm, CancellationToken ct)
+    {
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Name).ToListAsync(ct);
+        vm.Products = products
+            .Select(p => new ProductOption(p.ProductId, p.Name, p.UnitPrice, p.StockQty))
+            .ToList();
     }
 
     private async Task<NewTransactionViewModel> PopulateAsync(NewTransactionViewModel vm, CancellationToken ct)

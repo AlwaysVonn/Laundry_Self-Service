@@ -142,6 +142,61 @@
                         }
                     </ul>
                 }
+
+                @if (transaction.Status != TransactionStatus.Cancelled && Model.Remaining > 0)
+                {
+                    <hr />
+                    <form asp-action="Pay" method="post">
+                        <input type="hidden" name="id" value="@transaction.TransactionId" />
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small" for="payMethod">Metode</label>
+                                <select class="form-select form-select-sm" id="payMethod" name="method">
+                                    @foreach (var method in Enum.GetValues<PaymentMethod>())
+                                    {
+                                        <option value="@method">@Labels.PaymentMethodLabel(method)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" for="payAmount">Jumlah</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">Rp</span>
+                                    <input class="form-control" id="payAmount" name="amount" type="number" min="1" step="500"
+                                           value="@Model.Remaining.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-brand btn-sm w-100">
+                                    <i class="bi bi-cash-coin me-1"></i>Catat Pembayaran
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                }
+
+                @if (transaction.Status == TransactionStatus.Running)
+                {
+                    <hr />
+                    <div class="d-grid gap-2">
+                        <a class="btn btn-soft btn-sm" asp-action="EditItems" asp-route-id="@transaction.TransactionId">
+                            <i class="bi bi-pencil-square me-1"></i>Edit Add-on
+                        </a>
+                        <form asp-action="Finish" method="post" data-confirm="Tandai transaksi ini selesai?">
+                            <input type="hidden" name="id" value="@transaction.TransactionId" />
+                            <button type="submit" class="btn btn-outline-success btn-sm w-100">
+                                <i class="bi bi-check2-circle me-1"></i>Selesaikan Transaksi
+                            </button>
+                        </form>
+                        <form asp-action="Cancel" method="post"
+                              data-confirm="Batalkan transaksi ini? Stok dan mesin akan dikembalikan.">
+                            <input type="hidden" name="id" value="@transaction.TransactionId" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                <i class="bi bi-x-circle me-1"></i>Batalkan Transaksi
+                            </button>
+                        </form>
+                    </div>
+                }
             </div>
         </div>
     </div>
