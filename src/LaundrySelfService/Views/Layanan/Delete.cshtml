@@ -1,0 +1,44 @@
+@model Service
+@{
+    ViewData["Title"] = "Hapus Layanan";
+    var hasTransactions = ViewBag.HasTransactions == true;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hapus Layanan</h1>
+        <p class="page-subtitle">Konfirmasi penghapusan layanan.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (hasTransactions)
+        {
+            <div class="alert alert-warning mb-3">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Layanan ini sudah dipakai pada transaksi sehingga tidak dapat dihapus.
+            </div>
+        }
+        else
+        {
+            <p class="mb-3">
+                Hapus layanan <strong>@Model.Name</strong>
+                (@Labels.MachineTypeLabel(Model.MachineType), @Labels.Duration(Model.DurationMinutes), @Labels.Rupiah(Model.Price))?
+            </p>
+            <p class="text-muted small">Tindakan ini tidak dapat dibatalkan.</p>
+        }
+
+        <div class="d-flex gap-2">
+            @if (!hasTransactions)
+            {
+                <form asp-action="DeleteConfirmed" method="post" data-disable-on-submit>
+                    <input type="hidden" name="id" value="@Model.ServiceId" />
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Hapus</button>
+                </form>
+            }
+            <a class="btn btn-light" asp-action="Index">Batal</a>
+        </div>
+    </div>
+</div>

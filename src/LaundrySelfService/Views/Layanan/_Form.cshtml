@@ -1,0 +1,35 @@
+@model ServiceFormViewModel
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="Contoh: Wash 8 kg" autocomplete="off" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="MachineType" class="form-label"></label>
+        <select asp-for="MachineType" class="form-select">
+            @foreach (var item in Enum.GetValues<MachineType>())
+            {
+                <option value="@item" selected="@(Model.MachineType == item)">@Labels.MachineTypeLabel(item)</option>
+            }
+        </select>
+        <span asp-validation-for="MachineType" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="DurationMinutes" class="form-label"></label>
+        <input asp-for="DurationMinutes" class="form-control" type="number" min="1" max="600" step="5" />
+        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Price" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text">Rp</span>
+            <input asp-for="Price" class="form-control" type="number" min="0" step="500" />
+        </div>
+        <span asp-validation-for="Price" class="text-danger small"></span>
+    </div>
+</div>
