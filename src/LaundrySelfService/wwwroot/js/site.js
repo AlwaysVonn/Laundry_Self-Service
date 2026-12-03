@@ -292,6 +292,7 @@
 
                 previous = current;
                 setStamp(nowLabel());
+                window.dispatchEvent(new CustomEvent('dashboard:updated', { detail: data }));
             }
 
             function poll() {

@@ -23,6 +23,14 @@
     Model.Running.Select(r => new { id = r.TransactionId, code = r.Code, machineCode = r.MachineCode })))
 </script>
 
+<script type="application/json" id="dashboardChartData">
+@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+{
+    revenue = Model.RevenueLast7Days.Select(r => new { label = r.Date.ToString("dd/MM"), revenue = r.Revenue }),
+    machines = Model.TopMachinesLast30Days.Select(m => new { label = m.MachineCode, count = m.UsageCount })
+}))
+</script>
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
         <div class="stat-card">
@@ -76,6 +84,32 @@
                 <span class="stat-icon"><i class="bi bi-wallet2 text-success"></i></span>
             </div>
             <div class="small text-muted mt-2">Berdasarkan pembayaran tercatat</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-graph-up me-1"></i>Pendapatan 7 Hari Terakhir</span>
+                <span class="small text-muted">Total pembayaran per hari</span>
+            </div>
+            <div class="card-body">
+                <div style="height: 220px;">
+                    <canvas id="revenueChart" role="img" aria-label="Grafik pendapatan tujuh hari terakhir"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-1"></i>5 Mesin Terpakai (30 Hari)</div>
+            <div class="card-body">
+                <div style="height: 220px;">
+                    <canvas id="machineChart" role="img" aria-label="Grafik lima mesin paling sering dipakai"></canvas>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -204,3 +238,116 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            var dataElement = document.getElementById('dashboardChartData');
+            var revenueCanvas = document.getElementById('revenueChart');
+            var machineCanvas = document.getElementById('machineChart');
+
+            if (!dataElement || !revenueCanvas || !machineCanvas || !window.Chart) {
+                return;
+            }
+
+            var initial = JSON.parse(dataElement.textContent);
+            var rupiah = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+            function rupiahLabel(value) {
+                return 'Rp ' + rupiah.format(value || 0);
+            }
+
+            var revenueChart = new window.Chart(revenueCanvas, {
+                type: 'line',
+                data: {
+                    labels: initial.revenue.map(function (item) { return item.label; }),
+                    datasets: [{
+                        label: 'Pendapatan',
+                        data: initial.revenue.map(function (item) { return item.revenue; }),
+                        borderColor: '#0b74d1',
+                        backgroundColor: 'rgba(11, 116, 209, 0.12)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#0b74d1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) { return rupiahLabel(context.parsed.y); }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { callback: function (value) { return rupiahLabel(value); } },
+                            grid: { color: 'rgba(15, 23, 42, 0.06)' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            var machineChart = new window.Chart(machineCanvas, {
+                type: 'bar',
+                data: {
+                    labels: initial.machines.map(function (item) { return item.label; }),
+                    datasets: [{
+                        label: 'Jumlah transaksi',
+                        data: initial.machines.map(function (item) { return item.count; }),
+                        backgroundColor: '#14b8a6',
+                        borderRadius: 6,
+                        maxBarThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 },
+                            grid: { color: 'rgba(15, 23, 42, 0.06)' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            window.addEventListener('dashboard:updated', function (event) {
+                var data = event.detail;
+                if (!data) {
+                    return;
+                }
+
+                if (data.revenueLast7Days) {
+                    revenueChart.data.labels = data.revenueLast7Days.map(function (item) {
+                        return item.date.slice(8, 10) + '/' + item.date.slice(5, 7);
+                    });
+                    revenueChart.data.datasets[0].data = data.revenueLast7Days.map(function (item) {
+                        return item.revenue;
+                    });
+                    revenueChart.update();
+                }
+
+                if (data.topMachinesLast30Days) {
+                    machineChart.data.labels = data.topMachinesLast30Days.map(function (item) {
+                        return item.machineCode;
+                    });
+                    machineChart.data.datasets[0].data = data.topMachinesLast30Days.map(function (item) {
+                        return item.usageCount;
+                    });
+                    machineChart.update();
+                }
+            });
+        })();
+    </script>
+}

@@ -17,6 +17,10 @@ public sealed record ServiceReminderItem(
     DateOnly? LastServiceDate,
     int? DaysSinceService);
 
+public sealed record DailyRevenuePoint(DateOnly Date, decimal Revenue);
+
+public sealed record MachineUsagePoint(string MachineCode, int UsageCount);
+
 public class DashboardViewModel
 {
     public int AvailableMachines { get; init; }
@@ -28,4 +32,6 @@ public class DashboardViewModel
     public IReadOnlyList<RunningTransactionItem> Running { get; init; } = Array.Empty<RunningTransactionItem>();
     public IReadOnlyList<LowStockItem> LowStock { get; init; } = Array.Empty<LowStockItem>();
     public IReadOnlyList<ServiceReminderItem> ServiceReminders { get; init; } = Array.Empty<ServiceReminderItem>();
+    public IReadOnlyList<DailyRevenuePoint> RevenueLast7Days { get; init; } = Array.Empty<DailyRevenuePoint>();
+    public IReadOnlyList<MachineUsagePoint> TopMachinesLast30Days { get; init; } = Array.Empty<MachineUsagePoint>();
 }

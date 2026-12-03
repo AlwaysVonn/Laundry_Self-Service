@@ -24,6 +24,41 @@ public class DashboardService(AppDbContext db, IClock clock)
             .Where(p => p.PaidAt >= startOfDay && p.PaidAt < startOfTomorrow)
             .SumAsync(p => (decimal?)p.AmountPaid, ct) ?? 0m;
 
+        var revenueStart = startOfDay.AddDays(-6);
+        var revenueRows = await db.Payments.AsNoTracking()
+            .Where(p => p.PaidAt >= revenueStart && p.PaidAt < startOfTomorrow)
+            .Select(p => new { p.PaidAt, p.AmountPaid })
+            .ToListAsync(ct);
+
+        var revenueByDay = revenueRows
+            .GroupBy(p => DateOnly.FromDateTime(p.PaidAt))
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.AmountPaid));
+
+        var revenueLast7Days = Enumerable.Range(0, 7)
+            .Select(offset =>
+            {
+                var date = DateOnly.FromDateTime(revenueStart).AddDays(offset);
+                var amount = revenueByDay.TryGetValue(date, out var value) ? value : 0m;
+                return new DailyRevenuePoint(date, amount);
+            })
+            .ToList();
+
+        var usageStart = startOfDay.AddDays(-30);
+        var topMachineRows = await db.Transactions.AsNoTracking()
+            .Where(t => t.Status != TransactionStatus.Cancelled
+                && t.StartTime >= usageStart
+                && t.StartTime < startOfTomorrow)
+            .GroupBy(t => t.Machine.MachineCode)
+            .Select(g => new { MachineCode = g.Key, UsageCount = g.Count() })
+            .OrderByDescending(x => x.UsageCount)
+            .ThenBy(x => x.MachineCode)
+            .Take(5)
+            .ToListAsync(ct);
+
+        var topMachines = topMachineRows
+            .Select(x => new MachineUsagePoint(x.MachineCode, x.UsageCount))
+            .ToList();
+
         var runningRows = await db.Transactions.AsNoTracking()
             .Where(t => t.Status == TransactionStatus.Running)
             .Include(t => t.Customer)
@@ -79,7 +114,9 @@ public class DashboardService(AppDbContext db, IClock clock)
             TodayRevenue = todayRevenue,
             Running = running,
             LowStock = lowStock,
-            ServiceReminders = reminders
+            ServiceReminders = reminders,
+            RevenueLast7Days = revenueLast7Days,
+            TopMachinesLast30Days = topMachines
         };
     }
 }
