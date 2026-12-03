@@ -9,4 +9,7 @@ public class Product
     public int MinStock { get; set; }
 
     public ICollection<TransactionItem> TransactionItems { get; set; } = new List<TransactionItem>();
+
+    /// <summary>Maps to PostgreSQL's xmin system column (optimistic concurrency).</summary>
+    public uint Version { get; set; }
 }

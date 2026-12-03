@@ -19,4 +19,7 @@ public class Transaction
     public User User { get; set; } = null!;
     public List<TransactionItem> Items { get; set; } = new();
     public List<Payment> Payments { get; set; } = new();
+
+    /// <summary>Maps to PostgreSQL's xmin system column (optimistic concurrency).</summary>
+    public uint Version { get; set; }
 }
