@@ -1,0 +1,120 @@
+@model TransactionDetailViewModel
+@{
+    var transaction = Model.Transaction;
+    ViewData["Title"] = $"Struk {transaction.TransactionCode}";
+}
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Struk Transaksi</h1>
+        <p class="page-subtitle">@transaction.TransactionCode</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-brand" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Cetak
+        </button>
+        <a class="btn btn-soft" asp-action="Details" asp-route-id="@transaction.TransactionId">
+            <i class="bi bi-arrow-left me-1"></i>Kembali
+        </a>
+    </div>
+</div>
+
+<div class="card receipt-card mx-auto">
+    <div class="card-body">
+        <div class="text-center mb-3">
+            <div class="receipt-brand"><i class="bi bi-water me-1"></i>Laundry Self Service</div>
+            <div class="small text-muted">Bukti transaksi layanan laundry</div>
+        </div>
+
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Kode</span>
+            <span class="fw-semibold">@transaction.TransactionCode</span>
+        </div>
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Tanggal</span>
+            <span>@Labels.DateTimeValue(transaction.StartTime)</span>
+        </div>
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Kasir</span>
+            <span>@transaction.User.FullName</span>
+        </div>
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Pelanggan</span>
+            <span>@transaction.Customer.FullName</span>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <table class="table table-sm table-borderless receipt-table mb-0">
+            <tbody>
+                <tr>
+                    <td class="ps-0">
+                        <div class="fw-semibold">@transaction.Service.Name</div>
+                        <div class="text-muted">Mesin @transaction.Machine.MachineCode</div>
+                    </td>
+                    <td class="text-end pe-0 align-middle">@Labels.Rupiah(transaction.Service.Price)</td>
+                </tr>
+                @foreach (var item in transaction.Items)
+                {
+                    <tr>
+                        <td class="ps-0">
+                            <div>@item.Product.Name</div>
+                            <div class="text-muted">@item.Quantity × @Labels.Rupiah(item.SubTotal / item.Quantity)</div>
+                        </td>
+                        <td class="text-end pe-0 align-middle">@Labels.Rupiah(item.SubTotal)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="receipt-divider"></div>
+
+        <div class="d-flex justify-content-between">
+            <span class="fw-semibold">Total</span>
+            <span class="fw-bold">@Labels.Rupiah(transaction.TotalPrice)</span>
+        </div>
+
+        @if (transaction.Payments.Count > 0)
+        {
+            foreach (var payment in transaction.Payments.OrderBy(p => p.PaidAt))
+            {
+                <div class="d-flex justify-content-between small">
+                    <span class="text-muted">@Labels.PaymentMethodLabel(payment.Method)</span>
+                    <span>@Labels.Rupiah(payment.AmountPaid)</span>
+                </div>
+            }
+
+            <div class="d-flex justify-content-between small">
+                <span class="text-muted">Kembalian</span>
+                <span>@Labels.Rupiah(Model.Change)</span>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex justify-content-between small">
+                <span class="text-muted">Pembayaran</span>
+                <span>Belum dibayar</span>
+            </div>
+        }
+
+        <div class="receipt-divider"></div>
+
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Mulai</span>
+            <span>@Labels.Time(transaction.StartTime)</span>
+        </div>
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Estimasi selesai</span>
+            <span>@Labels.Time(transaction.EndTime)</span>
+        </div>
+        <div class="d-flex justify-content-between small">
+            <span class="text-muted">Status</span>
+            <span>@Labels.TransactionStatusLabel(transaction.Status)</span>
+        </div>
+
+        <div class="text-center small text-muted mt-4">
+            <div class="fw-semibold text-dark">Terima kasih</div>
+            <div>Simpan struk ini sebagai bukti transaksi.</div>
+        </div>
+    </div>
+</div>

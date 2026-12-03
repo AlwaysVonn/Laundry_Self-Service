@@ -10,6 +10,8 @@ public class TransactionDetailViewModel
 
     public decimal Remaining => Math.Max(0m, Transaction.TotalPrice - TotalPaid);
 
+    public decimal Change => Math.Max(0m, TotalPaid - Transaction.TotalPrice);
+
     public string PaymentStatusLabel => TotalPaid <= 0
         ? "Belum dibayar"
         : Remaining > 0

@@ -514,6 +514,27 @@ body.sidebar-open .sidebar-backdrop {
     font-size: 1.7rem;
 }
 
+/* ---------- Receipt ---------- */
+
+.receipt-card {
+    max-width: 430px;
+}
+
+.receipt-brand {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -.01em;
+}
+
+.receipt-divider {
+    border-top: 1px dashed var(--ink-300);
+    margin: .85rem 0;
+}
+
+.receipt-table {
+    font-size: .85rem;
+}
+
 /* ---------- Print ---------- */
 
 @media print {

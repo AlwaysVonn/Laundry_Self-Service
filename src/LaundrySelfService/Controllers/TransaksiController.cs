@@ -106,6 +106,29 @@ public class TransaksiController(AppDbContext db, TransactionService transaction
         return View(new TransactionDetailViewModel { Transaction = transaction });
     }
 
+    [HttpGet("/transaksi/{id:int}/struk")]
+    public async Task<IActionResult> Receipt(int id, CancellationToken ct)
+    {
+        var transaction = await db.Transactions
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(t => t.Customer)
+            .Include(t => t.Machine)
+            .Include(t => t.Service)
+            .Include(t => t.User)
+            .Include(t => t.Items).ThenInclude(i => i.Product)
+            .Include(t => t.Payments)
+            .SingleOrDefaultAsync(t => t.TransactionId == id, ct);
+
+        if (transaction is null)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = $"Struk {transaction.TransactionCode}";
+        return View(new TransactionDetailViewModel { Transaction = transaction });
+    }
+
     private async Task<NewTransactionViewModel> PopulateAsync(NewTransactionViewModel vm, CancellationToken ct)
     {
         vm.Customers = await db.Customers.AsNoTracking()
