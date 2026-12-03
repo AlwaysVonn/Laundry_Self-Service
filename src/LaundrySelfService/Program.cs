@@ -1,27 +1,41 @@
+using LaundrySelfService.Data;
+using LaundrySelfService.Models;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// The fallback keeps design-time commands (dotnet ef migrations add) working
+// without secrets. Runtime requires ConnectionStrings:Default from user-secrets
+// or the ConnectionStrings__Default environment variable.
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? "Host=localhost;Database=laundry_self_service;Username=postgres;Password=postgres";
+
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure())
+    .UseSnakeCaseNamingConvention());
+
+builder.Services.AddScoped<IClock, AppClock>();
 builder.Services.AddControllersWithViews();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseExceptionHandler("/error");
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program;
