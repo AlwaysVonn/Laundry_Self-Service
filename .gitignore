@@ -1,0 +1,19 @@
+## .NET build
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+
+## dokumen lokal — TIDAK boleh masuk repo
+docs/
+*.md
+
+## rahasia & konfigurasi lokal
+appsettings.*.local.json
+.env
+
+## publish
+publish/
+*.pubxml.user
