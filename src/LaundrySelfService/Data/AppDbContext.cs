@@ -74,6 +74,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.TransactionCode).IsUnique();
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
             e.Property(x => x.TotalPrice).HasPrecision(12, 2);
+            e.Property(x => x.StartTime).HasColumnType("timestamp without time zone");
+            e.Property(x => x.EndTime).HasColumnType("timestamp without time zone");
             e.HasIndex(x => x.StartTime);
             e.HasIndex(x => x.Status);
             e.ToTable(t => t.HasCheckConstraint("ck_transactions_total_nonnegative", "total_price >= 0"));
@@ -90,6 +92,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<TransactionItem>(e =>
         {
+            e.HasKey(x => x.ItemId);
             e.Property(x => x.SubTotal).HasPrecision(12, 2);
             e.ToTable(t =>
             {
@@ -106,6 +109,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Method).HasConversion<string>().HasMaxLength(20).IsRequired();
             e.Property(x => x.AmountPaid).HasPrecision(12, 2);
+            e.Property(x => x.PaidAt).HasColumnType("timestamp without time zone");
             e.HasIndex(x => x.PaidAt);
             e.ToTable(t => t.HasCheckConstraint("ck_payments_amount_positive", "amount_paid > 0"));
             e.HasOne(x => x.Transaction).WithMany(x => x.Payments)
@@ -114,6 +118,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<MaintenanceLog>(e =>
         {
+            e.HasKey(x => x.LogId);
             e.Property(x => x.Description).IsRequired();
             e.Property(x => x.Cost).HasPrecision(12, 2);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
