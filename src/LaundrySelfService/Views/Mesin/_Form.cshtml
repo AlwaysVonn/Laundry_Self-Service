@@ -1,0 +1,43 @@
+@model MachineFormViewModel
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="MachineCode" class="form-label"></label>
+        <input asp-for="MachineCode" class="form-control" placeholder="Contoh: W-04" autocomplete="off" />
+        <span asp-validation-for="MachineCode" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Type" class="form-label"></label>
+        <select asp-for="Type" class="form-select">
+            @foreach (var item in Enum.GetValues<MachineType>())
+            {
+                <option value="@item" selected="@(Model.Type == item)">@Labels.MachineTypeLabel(item)</option>
+            }
+        </select>
+        <span asp-validation-for="Type" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="CapacityKg" class="form-label"></label>
+        <input asp-for="CapacityKg" class="form-control" type="number" step="0.5" min="0.5" />
+        <span asp-validation-for="CapacityKg" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Status" class="form-label"></label>
+        @if (ViewBag.IsInUse == true)
+        {
+            <input class="form-control" value="@Labels.MachineStatusLabel(Model.Status)" disabled />
+            <div class="form-text">Status mesin yang sedang dipakai dikelola otomatis oleh sistem.</div>
+        }
+        else
+        {
+            <select asp-for="Status" class="form-select">
+                <option value="@MachineStatus.Available" selected="@(Model.Status == MachineStatus.Available)">Tersedia</option>
+                <option value="@MachineStatus.OutOfService" selected="@(Model.Status == MachineStatus.OutOfService)">Perbaikan / Tidak tersedia</option>
+            </select>
+            <span asp-validation-for="Status" class="text-danger small"></span>
+        }
+    </div>
+</div>
