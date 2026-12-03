@@ -87,6 +87,111 @@ public class TransaksiController(
     }
 
     [HttpGet]
+    public async Task<IActionResult> Index(
+        DateTime? from,
+        DateTime? to,
+        int? customerId,
+        int? machineId,
+        string? paymentStatus,
+        TransactionStatus? status,
+        string? sort,
+        int page = 1,
+        CancellationToken ct = default)
+    {
+        var vm = new TransactionListViewModel
+        {
+            From = from,
+            To = to,
+            CustomerId = customerId,
+            MachineId = machineId,
+            PaymentStatus = NormalizePaymentStatus(paymentStatus),
+            Status = status,
+            Sort = string.IsNullOrWhiteSpace(sort) ? "date_desc" : sort,
+            Page = Math.Max(1, page)
+        };
+
+        var query = db.Transactions.AsNoTracking();
+
+        if (vm.From.HasValue)
+        {
+            var start = vm.From.Value.Date;
+            query = query.Where(t => t.StartTime >= start);
+        }
+
+        if (vm.To.HasValue)
+        {
+            var end = vm.To.Value.Date.AddDays(1);
+            query = query.Where(t => t.StartTime < end);
+        }
+
+        if (vm.CustomerId.HasValue)
+        {
+            query = query.Where(t => t.CustomerId == vm.CustomerId.Value);
+        }
+
+        if (vm.MachineId.HasValue)
+        {
+            query = query.Where(t => t.MachineId == vm.MachineId.Value);
+        }
+
+        if (vm.Status.HasValue)
+        {
+            query = query.Where(t => t.Status == vm.Status.Value);
+        }
+
+        query = vm.PaymentStatus switch
+        {
+            "unpaid" => query.Where(t =>
+                (t.Payments.Select(p => (decimal?)p.AmountPaid).Sum() ?? 0m) <= 0m),
+            "partial" => query.Where(t =>
+                (t.Payments.Select(p => (decimal?)p.AmountPaid).Sum() ?? 0m) > 0m
+                && (t.Payments.Select(p => (decimal?)p.AmountPaid).Sum() ?? 0m) < t.TotalPrice),
+            "paid" => query.Where(t =>
+                (t.Payments.Select(p => (decimal?)p.AmountPaid).Sum() ?? 0m) > 0m
+                && (t.Payments.Select(p => (decimal?)p.AmountPaid).Sum() ?? 0m) >= t.TotalPrice),
+            _ => query
+        };
+
+        vm.TotalItems = await query.CountAsync(ct);
+        vm.Page = Math.Min(vm.Page, vm.TotalPages);
+
+        query = vm.Sort switch
+        {
+            "date_asc" => query.OrderBy(t => t.StartTime).ThenBy(t => t.TransactionId),
+            "total_desc" => query.OrderByDescending(t => t.TotalPrice).ThenByDescending(t => t.TransactionId),
+            "total_asc" => query.OrderBy(t => t.TotalPrice).ThenBy(t => t.TransactionId),
+            _ => query.OrderByDescending(t => t.StartTime).ThenByDescending(t => t.TransactionId)
+        };
+
+        vm.Items = await query
+            .Skip((vm.Page - 1) * vm.PageSize)
+            .Take(vm.PageSize)
+            .Select(t => new TransactionListItem(
+                t.TransactionId,
+                t.TransactionCode,
+                t.StartTime,
+                t.Customer.FullName,
+                t.Machine.MachineCode,
+                t.TotalPrice,
+                t.Payments.Select(p => (decimal?)p.AmountPaid).Sum() ?? 0m,
+                t.Status))
+            .ToListAsync(ct);
+
+        vm.Customers = await db.Customers.AsNoTracking()
+            .OrderBy(c => c.FullName)
+            .Select(c => new CustomerOption(c.CustomerId, c.FullName, c.Phone))
+            .ToListAsync(ct);
+
+        vm.Machines = await db.Machines.AsNoTracking()
+            .OrderBy(m => m.MachineCode)
+            .Select(m => new MachineOption(m.MachineId, m.MachineCode, m.Type.ToString(), Labels.MachineTypeLabel(m.Type)))
+            .ToListAsync(ct);
+
+        ViewData["Title"] = "Riwayat Transaksi";
+        return View(vm);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
         var transaction = await db.Transactions
@@ -256,6 +361,15 @@ public class TransaksiController(
             return View(form);
         }
     }
+
+    private static string NormalizePaymentStatus(string? value) =>
+        value?.Trim().ToLowerInvariant() switch
+        {
+            "unpaid" => "unpaid",
+            "partial" => "partial",
+            "paid" => "paid",
+            _ => "all"
+        };
 
     private async Task FillProductsAsync(EditTransactionItemsViewModel vm, CancellationToken ct)
     {

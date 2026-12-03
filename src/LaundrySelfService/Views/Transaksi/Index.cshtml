@@ -1,0 +1,215 @@
+@model TransactionListViewModel
+@{
+    ViewData["Title"] = "Riwayat Transaksi";
+
+    string PageLink(int page) => Url.Action("Index", new
+    {
+        from = Model.From?.ToString("yyyy-MM-dd"),
+        to = Model.To?.ToString("yyyy-MM-dd"),
+        customerId = Model.CustomerId,
+        machineId = Model.MachineId,
+        paymentStatus = Model.PaymentStatus == "all" ? null : Model.PaymentStatus,
+        status = Model.Status,
+        sort = Model.Sort,
+        page
+    }) ?? "#";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Riwayat Transaksi</h1>
+        <p class="page-subtitle">Cari dan kelola transaksi berdasarkan tanggal, pelanggan, mesin, dan status pembayaran.</p>
+    </div>
+    <a class="btn btn-brand" asp-action="Create">
+        <i class="bi bi-plus-lg me-1"></i>Transaksi Baru
+    </a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="From">Dari Tanggal</label>
+                <input class="form-control" type="date" id="From" name="from"
+                       value="@Model.From?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="To">Sampai Tanggal</label>
+                <input class="form-control" type="date" id="To" name="to"
+                       value="@Model.To?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label" for="CustomerId">Pelanggan</label>
+                <select class="form-select" id="CustomerId" name="customerId">
+                    <option value="">Semua pelanggan</option>
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <option value="@customer.Id" selected="@(Model.CustomerId == customer.Id ? "selected" : null)">
+                            @customer.Name — @customer.Phone
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="MachineId">Mesin</label>
+                <select class="form-select" id="MachineId" name="machineId">
+                    <option value="">Semua mesin</option>
+                    @foreach (var machine in Model.Machines)
+                    {
+                        <option value="@machine.Id" selected="@(Model.MachineId == machine.Id ? "selected" : null)">
+                            @machine.Code · @machine.TypeLabel
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="PaymentStatus">Status Bayar</label>
+                <select class="form-select" id="PaymentStatus" name="paymentStatus">
+                    <option value="all" selected="@(Model.PaymentStatus == "all" ? "selected" : null)">Semua</option>
+                    <option value="unpaid" selected="@(Model.PaymentStatus == "unpaid" ? "selected" : null)">Belum dibayar</option>
+                    <option value="partial" selected="@(Model.PaymentStatus == "partial" ? "selected" : null)">Dibayar sebagian</option>
+                    <option value="paid" selected="@(Model.PaymentStatus == "paid" ? "selected" : null)">Lunas</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-1">
+                <label class="form-label" for="Status">Status</label>
+                <select class="form-select" id="Status" name="status">
+                    <option value="">Semua</option>
+                    @foreach (var option in Enum.GetValues<TransactionStatus>())
+                    {
+                        <option value="@option" selected="@(Model.Status == option ? "selected" : null)">
+                            @Labels.TransactionStatusLabel(option)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="Sort">Urutkan</label>
+                <select class="form-select" id="Sort" name="sort">
+                    <option value="date_desc" selected="@(Model.Sort == "date_desc" ? "selected" : null)">Terbaru</option>
+                    <option value="date_asc" selected="@(Model.Sort == "date_asc" ? "selected" : null)">Terlama</option>
+                    <option value="total_desc" selected="@(Model.Sort == "total_desc" ? "selected" : null)">Total tertinggi</option>
+                    <option value="total_asc" selected="@(Model.Sort == "total_asc" ? "selected" : null)">Total terendah</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-brand flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a class="btn btn-light" asp-action="Index" title="Reset filter">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-clock-history me-1"></i>Daftar Transaksi</span>
+        <span class="small text-muted">@Model.TotalItems transaksi ditemukan</span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-search"></i>
+                <h2 class="h6 fw-bold text-dark">Tidak ada transaksi</h2>
+                <p class="mb-0">Coba ubah rentang tanggal atau filter yang dipilih.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Tanggal</th>
+                            <th>Pelanggan</th>
+                            <th>Mesin</th>
+                            <th class="text-end">Total</th>
+                            <th class="text-end">Dibayar</th>
+                            <th>Status Bayar</th>
+                            <th>Status</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="fw-semibold text-decoration-none"
+                                       asp-action="Details" asp-route-id="@item.TransactionId">
+                                        @item.Code
+                                    </a>
+                                </td>
+                                <td class="small text-nowrap">@Labels.DateTimeValue(item.StartTime)</td>
+                                <td>@item.CustomerName</td>
+                                <td>@item.MachineCode</td>
+                                <td class="text-end">@Labels.Rupiah(item.TotalPrice)</td>
+                                <td class="text-end">@Labels.Rupiah(item.AmountPaid)</td>
+                                <td>
+                                    <span class="badge @TransactionListViewModel.PaymentStatusClassFor(item.TotalPrice, item.AmountPaid)">
+                                        @TransactionListViewModel.PaymentStatusLabelFor(item.TotalPrice, item.AmountPaid)
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @Labels.TransactionStatusClass(item.Status)">
+                                        @Labels.TransactionStatusLabel(item.Status)
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-soft" asp-action="Details" asp-route-id="@item.TransactionId"
+                                       title="Detail">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    @if (item.Status == TransactionStatus.Running)
+                                    {
+                                        <a class="btn btn-sm btn-soft" asp-action="EditItems" asp-route-id="@item.TransactionId"
+                                           title="Edit add-on">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <form asp-action="Cancel" method="post" class="d-inline"
+                                              data-confirm="Batalkan transaksi @item.Code? Stok dan mesin akan dikembalikan.">
+                                            <input type="hidden" name="id" value="@item.TransactionId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Batalkan">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="small text-muted">
+                Halaman @Model.Page dari @Model.TotalPages
+            </span>
+            <nav aria-label="Navigasi halaman transaksi">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageLink(Model.Page - 1)">Sebelumnya</a>
+                    </li>
+                    @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@PageLink(pageNumber)">@pageNumber</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="@PageLink(Model.Page + 1)">Berikutnya</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
