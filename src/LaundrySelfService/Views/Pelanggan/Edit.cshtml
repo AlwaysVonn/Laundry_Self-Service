@@ -1,0 +1,82 @@
+@model CustomerFormViewModel
+@{
+    ViewData["Title"] = "Edit Pelanggan";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Pelanggan</h1>
+        <p class="page-subtitle">Perbarui data pelanggan @Model.FullName.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">Data Pelanggan</div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" data-disable-on-submit>
+                    <input type="hidden" asp-for="CustomerId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    <partial name="_Form" model="Model" />
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-brand"><i class="bi bi-save me-1"></i>Simpan Perubahan</button>
+                        <a class="btn btn-light" asp-action="Index">Batal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Riwayat Transaksi</span>
+                <span class="text-muted small fw-normal">@Model.History.Count terakhir</span>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.History.Count == 0)
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-clock-history"></i>
+                        <p class="mb-0">Pelanggan ini belum memiliki transaksi.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var tx in Model.History)
+                        {
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <a class="fw-semibold text-decoration-none"
+                                           asp-controller="Transaksi" asp-action="Details" asp-route-id="@tx.TransactionId">
+                                            @tx.TransactionCode
+                                        </a>
+                                        <div class="small text-muted">
+                                            @tx.Service.Name &middot; @tx.Machine.MachineCode
+                                        </div>
+                                        <div class="small text-muted">@Labels.DateTimeValue(tx.StartTime)</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge @Labels.TransactionStatusClass(tx.Status)">
+                                            @Labels.TransactionStatusLabel(tx.Status)
+                                        </span>
+                                        <div class="small fw-semibold mt-1">@Labels.Rupiah(tx.TotalPrice)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

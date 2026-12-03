@@ -1,0 +1,86 @@
+@model IReadOnlyList<Customer>
+@{
+    ViewData["Title"] = "Pelanggan";
+    var q = ViewBag.Query as string;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Pelanggan</h1>
+        <p class="page-subtitle">Kelola data pelanggan dan lihat riwayat transaksinya.</p>
+    </div>
+    <a class="btn btn-brand" asp-action="Create">
+        <i class="bi bi-person-plus me-1"></i>Tambah Pelanggan
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label" for="q">Cari nama atau nomor telepon</label>
+                <input id="q" name="q" value="@q" class="form-control" placeholder="Contoh: Budi atau 0812" />
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-soft"><i class="bi bi-search me-1"></i>Cari</button>
+            </div>
+            <div class="col-md-2 d-grid">
+                <a class="btn btn-light" asp-action="Index">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>Telepon</th>
+                    <th>Email</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <i class="bi bi-people"></i>
+                                <p class="mb-0">Belum ada pelanggan yang cocok dengan pencarian.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var customer in Model)
+                    {
+                        var isGuest = customer.Phone == "-" || string.Equals(customer.FullName, "Guest", StringComparison.OrdinalIgnoreCase);
+                        <tr>
+                            <td class="fw-semibold">
+                                @customer.FullName
+                                @if (isGuest)
+                                {
+                                    <span class="badge badge-soft-info ms-1">Sistem</span>
+                                }
+                            </td>
+                            <td>@customer.Phone</td>
+                            <td>@(string.IsNullOrWhiteSpace(customer.Email) ? "-" : customer.Email)</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-soft" asp-action="Edit" asp-route-id="@customer.CustomerId" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@customer.CustomerId" title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
