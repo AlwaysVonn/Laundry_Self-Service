@@ -1,5 +1,6 @@
 using LaundrySelfService.Data;
 using LaundrySelfService.Models;
+using LaundrySelfService.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ builder.Services.AddDbContext<AppDbContext>(options => options
     .UseSnakeCaseNamingConvention());
 
 builder.Services.AddScoped<IClock, AppClock>();
+builder.Services.AddScoped<PricingService>();
+builder.Services.AddScoped<TransactionService>();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
