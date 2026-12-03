@@ -19,6 +19,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options
 
 builder.Services.AddScoped<IClock, AppClock>();
 builder.Services.AddScoped<PricingService>();
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<TransactionService>();
 
 builder.Services
