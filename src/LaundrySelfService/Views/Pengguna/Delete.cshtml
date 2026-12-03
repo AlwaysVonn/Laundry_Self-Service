@@ -1,0 +1,58 @@
+@model User
+@{
+    ViewData["Title"] = "Hapus Pengguna";
+    var isSelf = ViewBag.IsSelf == true;
+    var isLastAdmin = ViewBag.IsLastAdmin == true;
+    var hasTransactions = ViewBag.HasTransactions == true;
+    var blocked = isSelf || isLastAdmin || hasTransactions;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hapus Pengguna</h1>
+        <p class="page-subtitle">Konfirmasi penghapusan akun pengguna.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (isSelf)
+        {
+            <div class="alert alert-warning mb-3">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Anda tidak dapat menghapus akun yang sedang digunakan.
+            </div>
+        }
+        else if (isLastAdmin)
+        {
+            <div class="alert alert-warning mb-3">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Akun administrator terakhir tidak dapat dihapus.
+            </div>
+        }
+        else if (hasTransactions)
+        {
+            <div class="alert alert-warning mb-3">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Pengguna ini sudah memiliki riwayat transaksi sehingga tidak dapat dihapus.
+            </div>
+        }
+        else
+        {
+            <p class="mb-3">Hapus pengguna <strong>@Model.FullName</strong> (<code>@Model.Username</code>)?</p>
+            <p class="text-muted small">Tindakan ini tidak dapat dibatalkan.</p>
+        }
+
+        <div class="d-flex gap-2">
+            @if (!blocked)
+            {
+                <form asp-action="DeleteConfirmed" method="post" data-disable-on-submit>
+                    <input type="hidden" name="id" value="@Model.UserId" />
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Hapus</button>
+                </form>
+            }
+            <a class="btn btn-light" asp-action="Index">Batal</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,30 @@
+@model UserFormViewModel
+@{
+    ViewData["Title"] = "Tambah Pengguna";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tambah Pengguna</h1>
+        <p class="page-subtitle">Buat akun administrator atau kasir baru.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post" data-disable-on-submit>
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+            <partial name="_Form" model="Model" />
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-brand"><i class="bi bi-save me-1"></i>Simpan</button>
+                <a class="btn btn-light" asp-action="Index">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
