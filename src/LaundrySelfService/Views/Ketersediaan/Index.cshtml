@@ -2,7 +2,9 @@
 @{
     Layout = "_PublicLayout";
     ViewData["Title"] = "Ketersediaan Mesin";
-    var updatedAt = ViewBag.UpdatedAt is DateTime value ? value : DateTime.Now;
+
+    long EpochMs(DateTime value) =>
+        new DateTimeOffset(value, TimeSpan.FromHours(7)).ToUnixTimeMilliseconds();
 }
 
 <div class="page-header">
@@ -11,7 +13,7 @@
         <p class="page-subtitle">Pantau status mesin cuci dan pengering sebelum datang.</p>
     </div>
     <span class="badge badge-soft-info">
-        <i class="bi bi-arrow-repeat me-1"></i>Diperbarui @Labels.Time(updatedAt) WIB
+        <i class="bi bi-arrow-repeat me-1"></i>Diperbarui @Labels.Time(Model.UpdatedAt) WIB
     </span>
 </div>
 
@@ -81,8 +83,29 @@
                         }
                         else if (machine.Status == MachineStatus.InUse)
                         {
-                            <i class="bi bi-hourglass-split text-warning"></i>
-                            <span>Sedang dipakai</span>
+                            if (machine.EstimatedAvailableAt is DateTime eta && machine.RemainingMinutes is int remaining)
+                            {
+                                if (machine.IsOverdue)
+                                {
+                                    <i class="bi bi-hourglass-bottom text-danger"></i>
+                                    <span>Melewati estimasi, menunggu petugas</span>
+                                }
+                                else
+                                {
+                                    <div class="board-status" data-eta-ms="@EpochMs(eta)">
+                                        <i class="bi bi-hourglass-split text-warning"></i>
+                                        <span>
+                                            Dipakai &middot; tersedia &plusmn; <span data-eta-clock>@Labels.Time(eta)</span> WIB
+                                            <span class="d-block small text-muted" data-eta-remaining>sisa @remaining menit</span>
+                                        </span>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <i class="bi bi-hourglass-split text-warning"></i>
+                                <span>Sedang dipakai</span>
+                            }
                         }
                         else
                         {
@@ -102,6 +125,31 @@
 
 @section Scripts {
     <script>
-        window.setTimeout(function () { window.location.reload(); }, 30000);
+        (function () {
+            function updateCountdowns() {
+                document.querySelectorAll('[data-eta-ms]').forEach(function (block) {
+                    if (block.dataset.etaDone === '1') {
+                        return;
+                    }
+
+                    var remainingMs = Number(block.dataset.etaMs) - Date.now();
+                    if (remainingMs <= 0) {
+                        block.dataset.etaDone = '1';
+                        block.innerHTML = '<i class="bi bi-hourglass-bottom text-danger"></i>'
+                            + '<span>Melewati estimasi, menunggu petugas</span>';
+                        return;
+                    }
+
+                    var label = block.querySelector('[data-eta-remaining]');
+                    if (label) {
+                        label.textContent = 'sisa ' + Math.ceil(remainingMs / 60000) + ' menit';
+                    }
+                });
+            }
+
+            updateCountdowns();
+            window.setInterval(updateCountdowns, 30000);
+            window.setTimeout(function () { window.location.reload(); }, 30000);
+        })();
     </script>
 }
