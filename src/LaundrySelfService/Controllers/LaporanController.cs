@@ -62,6 +62,50 @@ public class LaporanController(ReportService reports, IClock clock) : Controller
             rows);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ExportPaymentMethods(DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        var (start, end) = ResolveRange(from, to);
+        var report = await reports.GetAsync(start, end, ct);
+
+        var rows = report.PaymentMethods
+            .Select(r => new[]
+            {
+                Labels.PaymentMethodLabel(r.Method),
+                r.PaymentCount.ToString(CultureInfo.InvariantCulture),
+                r.Total.ToString("0.00", CultureInfo.InvariantCulture)
+            })
+            .ToList();
+
+        return Csv(
+            $"laporan-metode-bayar-{start:yyyyMMdd}-{end:yyyyMMdd}.csv",
+            new[] { "Metode Bayar", "Jumlah Pembayaran", "Total" },
+            rows);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportCashiers(DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        var (start, end) = ResolveRange(from, to);
+        var report = await reports.GetAsync(start, end, ct);
+
+        var rows = report.Cashiers
+            .Select(r => new[]
+            {
+                r.FullName,
+                r.Username,
+                r.TransactionCount.ToString(CultureInfo.InvariantCulture),
+                r.PaymentCount.ToString(CultureInfo.InvariantCulture),
+                r.TotalCollected.ToString("0.00", CultureInfo.InvariantCulture)
+            })
+            .ToList();
+
+        return Csv(
+            $"laporan-kasir-{start:yyyyMMdd}-{end:yyyyMMdd}.csv",
+            new[] { "Kasir", "Username", "Jumlah Transaksi", "Jumlah Pembayaran", "Total Diterima" },
+            rows);
+    }
+
     private (DateOnly From, DateOnly To) ResolveRange(DateOnly? from, DateOnly? to)
     {
         var today = DateOnly.FromDateTime(clock.Now);

@@ -159,3 +159,109 @@
         </table>
     </div>
 </div>
+
+<div class="card mb-3">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <span class="fw-semibold">Rincian Metode Bayar</span>
+        <a class="btn btn-sm btn-soft"
+           asp-action="ExportPaymentMethods"
+           asp-route-from="@fromValue"
+           asp-route-to="@toValue">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Metode Bayar</th>
+                    <th class="text-end">Jumlah Pembayaran</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.PaymentMethods.Count == 0)
+                {
+                    <tr>
+                        <td colspan="3">
+                            <div class="empty-state">
+                                <i class="bi bi-credit-card"></i>
+                                <p class="mb-0">Belum ada pembayaran pada rentang ini.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in Model.PaymentMethods)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@Labels.PaymentMethodLabel(row.Method)</td>
+                            <td class="text-end">@row.PaymentCount</td>
+                            <td class="text-end text-nowrap">@Labels.Rupiah(row.Total)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-semibold">
+                    <td>Total</td>
+                    <td class="text-end">@Model.TotalPayments</td>
+                    <td class="text-end text-nowrap">@Labels.Rupiah(Model.TotalRevenue)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <span class="fw-semibold">Ringkasan Kasir</span>
+        <a class="btn btn-sm btn-soft"
+           asp-action="ExportCashiers"
+           asp-route-from="@fromValue"
+           asp-route-to="@toValue">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Kasir</th>
+                    <th class="text-end">Jumlah Transaksi</th>
+                    <th class="text-end">Jumlah Pembayaran</th>
+                    <th class="text-end">Total Diterima</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Cashiers.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <i class="bi bi-person-badge"></i>
+                                <p class="mb-0">Belum ada aktivitas kasir pada rentang ini.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in Model.Cashiers)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@row.FullName</span>
+                                <div class="small text-muted">@@@row.Username</div>
+                            </td>
+                            <td class="text-end">@row.TransactionCount</td>
+                            <td class="text-end">@row.PaymentCount</td>
+                            <td class="text-end text-nowrap">@Labels.Rupiah(row.TotalCollected)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -71,12 +71,69 @@ public class ReportService(AppDbContext db)
                 revenueByMachine.TryGetValue(x.MachineId, out var revenue) ? revenue : 0m))
             .ToList();
 
+        var paymentMethods = await db.Payments.AsNoTracking()
+            .Where(p => p.PaidAt >= start && p.PaidAt < end)
+            .GroupBy(p => p.Method)
+            .Select(g => new
+            {
+                Method = g.Key,
+                PaymentCount = g.Count(),
+                Total = g.Sum(p => p.AmountPaid)
+            })
+            .OrderByDescending(x => x.Total)
+            .ThenBy(x => x.Method)
+            .ToListAsync(ct);
+
+        var paymentByUser = await db.Payments.AsNoTracking()
+            .Where(p => p.PaidAt >= start && p.PaidAt < end)
+            .GroupBy(p => p.Transaction.UserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                PaymentCount = g.Count(),
+                Total = g.Sum(p => p.AmountPaid)
+            })
+            .ToDictionaryAsync(x => x.UserId, ct);
+
+        var transactionsByUser = await db.Transactions.AsNoTracking()
+            .Where(t => t.StartTime >= start && t.StartTime < end)
+            .GroupBy(t => t.UserId)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.UserId, x => x.Count, ct);
+
+        var cashierIds = paymentByUser.Keys.Union(transactionsByUser.Keys).ToList();
+        var cashierUsers = await db.Users.AsNoTracking()
+            .Where(u => cashierIds.Contains(u.UserId))
+            .Select(u => new { u.UserId, u.FullName, u.Username })
+            .ToListAsync(ct);
+
+        var cashiers = cashierUsers
+            .Select(u =>
+            {
+                paymentByUser.TryGetValue(u.UserId, out var payment);
+                transactionsByUser.TryGetValue(u.UserId, out var transactionCount);
+                return new CashierReportRow(
+                    u.UserId,
+                    u.FullName,
+                    u.Username,
+                    transactionCount,
+                    payment?.PaymentCount ?? 0,
+                    payment?.Total ?? 0m);
+            })
+            .OrderByDescending(r => r.TotalCollected)
+            .ThenBy(r => r.FullName)
+            .ToList();
+
         return new ReportViewModel
         {
             From = from,
             To = to,
             RevenueByDay = revenueByDay,
-            MachineUsage = machineUsage
+            MachineUsage = machineUsage,
+            PaymentMethods = paymentMethods
+                .Select(x => new PaymentMethodReportRow(x.Method, x.PaymentCount, x.Total))
+                .ToList(),
+            Cashiers = cashiers
         };
     }
 }
