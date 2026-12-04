@@ -1,0 +1,130 @@
+@model PublicStatusViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = $"Status {Model.Code}";
+
+    long EpochMs(DateTime value) =>
+        new DateTimeOffset(value, TimeSpan.FromHours(7)).ToUnixTimeMilliseconds();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Status Transaksi</h1>
+        <p class="page-subtitle">@Model.Code</p>
+    </div>
+    <span class="badge @Labels.TransactionStatusClass(Model.Status)">
+        @Labels.TransactionStatusLabel(Model.Status)
+    </span>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between gap-3 small mb-2">
+                    <span class="text-muted">Kode</span>
+                    <span class="fw-semibold">@Model.Code</span>
+                </div>
+                <div class="d-flex justify-content-between gap-3 small mb-2">
+                    <span class="text-muted">Mesin</span>
+                    <span>@Model.MachineCode &middot; @Labels.MachineTypeLabel(Model.MachineType)</span>
+                </div>
+                <div class="d-flex justify-content-between gap-3 small mb-2">
+                    <span class="text-muted">Layanan</span>
+                    <span>@Model.ServiceName</span>
+                </div>
+                <div class="d-flex justify-content-between gap-3 small mb-2">
+                    <span class="text-muted">Mulai</span>
+                    <span>@Labels.DateTimeValue(Model.StartTime) WIB</span>
+                </div>
+                <div class="d-flex justify-content-between gap-3 small mb-2">
+                    <span class="text-muted">Estimasi selesai</span>
+                    <span>@Labels.DateTimeValue(Model.EndTime) WIB</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-3 small">
+                    <span class="text-muted">Status pembayaran</span>
+                    <span class="badge @Model.PaymentStatusClass">@Model.PaymentStatus</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <div class="stat-label">Sisa waktu</div>
+
+                @if (Model.Status == TransactionStatus.Running)
+                {
+                    if (Model.IsOverdue)
+                    {
+                        <div class="stat-value text-danger">
+                            <i class="bi bi-hourglass-bottom"></i>
+                        </div>
+                        <p class="text-muted mb-0">Melewati estimasi, menunggu petugas.</p>
+                    }
+                    else
+                    {
+                        <div class="stat-value" data-status-eta-ms="@EpochMs(Model.EndTime)">
+                            <span data-status-minutes>@Model.RemainingMinutes</span>
+                            <span class="fs-5 fw-normal text-muted">menit</span>
+                        </div>
+                        <p class="small text-muted mb-0">
+                            Mesin diperkirakan selesai sekitar @Labels.Time(Model.EndTime) WIB.
+                        </p>
+                    }
+                }
+                else if (Model.Status == TransactionStatus.Finished)
+                {
+                    <div class="stat-value text-success">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                    <p class="text-muted mb-0">Transaksi sudah selesai.</p>
+                }
+                else
+                {
+                    <div class="stat-value text-danger">
+                        <i class="bi bi-x-circle"></i>
+                    </div>
+                    <p class="text-muted mb-0">Transaksi dibatalkan.</p>
+                }
+
+                <a class="btn btn-soft mt-auto" href="/status">
+                    <i class="bi bi-search me-1"></i>Cek kode lain
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<p class="small text-muted text-center mt-4 mb-0">
+    Status pembayaran ditampilkan tanpa nominal. Hubungi petugas jika ada pertanyaan.
+</p>
+
+@section Scripts {
+    <script>
+        (function () {
+            var block = document.querySelector('[data-status-eta-ms]');
+            if (!block) {
+                return;
+            }
+
+            function update() {
+                var remainingMs = Number(block.dataset.statusEtaMs) - Date.now();
+                if (remainingMs <= 0) {
+                    block.innerHTML = '<i class="bi bi-hourglass-bottom"></i>'
+                        + '<span class="fs-5 fw-normal text-danger d-block">Melewati estimasi</span>';
+                    return;
+                }
+
+                var label = block.querySelector('[data-status-minutes]');
+                if (label) {
+                    label.textContent = Math.ceil(remainingMs / 60000);
+                }
+            }
+
+            update();
+            window.setInterval(update, 30000);
+        })();
+    </script>
+}

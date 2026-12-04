@@ -1,0 +1,52 @@
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Cek Status Transaksi";
+    var notFound = ViewData["NotFound"] as string;
+    var code = ViewData["Code"] as string ?? string.Empty;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-xl-5">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Cek Status Transaksi</h1>
+                <p class="page-subtitle">Masukkan kode transaksi yang tertera pada struk Anda.</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(notFound))
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle me-1"></i>@notFound
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-body">
+                <form method="get" action="/status">
+                    <label for="code" class="form-label">Kode transaksi</label>
+                    <input id="code"
+                           name="code"
+                           class="form-control form-control-lg text-uppercase"
+                           value="@code"
+                           placeholder="TRX-20261204-0001"
+                           autocomplete="off"
+                           spellcheck="false"
+                           required
+                           autofocus />
+                    <p class="form-text">Contoh format: TRX-20261204-0001.</p>
+                    <button type="submit" class="btn btn-brand w-100">
+                        <i class="bi bi-search me-1"></i>Lihat Status
+                    </button>
+                </form>
+
+                <hr />
+
+                <p class="small text-muted mb-0">
+                    Ingin melihat mesin yang tersedia?
+                    <a href="/ketersediaan">Buka papan ketersediaan</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
