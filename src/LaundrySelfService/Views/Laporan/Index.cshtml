@@ -1,0 +1,161 @@
+@model ReportViewModel
+@{
+    ViewData["Title"] = "Laporan";
+    var fromValue = Model.From.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var toValue = Model.To.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Laporan</h1>
+        <p class="page-subtitle">Rekap pendapatan dan pemakaian mesin berdasarkan rentang tanggal.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Pendapatan</div>
+            <div class="stat-value fs-4">@Labels.Rupiah(Model.TotalRevenue)</div>
+            <div class="small text-muted mt-1">@Labels.Date(Model.From) &ndash; @Labels.Date(Model.To)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Transaksi</div>
+            <div class="stat-value">@Model.TotalTransactions</div>
+            <div class="small text-muted mt-1">Tidak termasuk transaksi dibatalkan</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Pemakaian Mesin</div>
+            <div class="stat-value">@Model.TotalMachineUsage</div>
+            <div class="small text-muted mt-1">Jumlah transaksi pada semua mesin</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="from">Dari tanggal</label>
+                <input class="form-control" type="date" id="from" name="from" value="@fromValue" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="to">Sampai tanggal</label>
+                <input class="form-control" type="date" id="to" name="to" value="@toValue" />
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-soft"><i class="bi bi-funnel me-1"></i>Terapkan</button>
+            </div>
+            <div class="col-md-2 d-grid">
+                <a class="btn btn-light" asp-action="Index">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <span class="fw-semibold">Pendapatan per Hari</span>
+        <a class="btn btn-sm btn-soft"
+           asp-action="ExportRevenue"
+           asp-route-from="@fromValue"
+           asp-route-to="@toValue">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th class="text-end">Jumlah Transaksi</th>
+                    <th class="text-end">Pendapatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RevenueByDay.Count == 0)
+                {
+                    <tr>
+                        <td colspan="3">
+                            <div class="empty-state">
+                                <i class="bi bi-graph-up"></i>
+                                <p class="mb-0">Belum ada data pendapatan pada rentang ini.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in Model.RevenueByDay)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@Labels.Date(row.Date)</td>
+                            <td class="text-end">@row.TransactionCount</td>
+                            <td class="text-end text-nowrap">@Labels.Rupiah(row.Revenue)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-semibold">
+                    <td>Total</td>
+                    <td class="text-end">@Model.TotalTransactions</td>
+                    <td class="text-end text-nowrap">@Labels.Rupiah(Model.TotalRevenue)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <span class="fw-semibold">Pemakaian Mesin</span>
+        <a class="btn btn-sm btn-soft"
+           asp-action="ExportMachineUsage"
+           asp-route-from="@fromValue"
+           asp-route-to="@toValue">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Mesin</th>
+                    <th>Tipe</th>
+                    <th class="text-end">Jumlah Pemakaian</th>
+                    <th class="text-end">Pendapatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.MachineUsage.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <i class="bi bi-cpu"></i>
+                                <p class="mb-0">Belum ada pemakaian mesin pada rentang ini.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in Model.MachineUsage)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@row.MachineCode</td>
+                            <td>@row.MachineType</td>
+                            <td class="text-end">@row.UsageCount</td>
+                            <td class="text-end text-nowrap">@Labels.Rupiah(row.Revenue)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

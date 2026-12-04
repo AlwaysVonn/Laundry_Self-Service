@@ -23,6 +23,7 @@ builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<MachineService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<ReportService>();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
