@@ -17,6 +17,62 @@
     </span>
 </div>
 
+<div class="row g-3 mb-3">
+    @foreach (var summary in Model.TypeSummaries)
+    {
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="stat-label">Tersedia paling cepat</div>
+                        <div class="fw-semibold">@Labels.MachineTypeLabel(summary.Type)</div>
+                    </div>
+                    <div class="text-end">
+                        @if (summary.AvailableNow)
+                        {
+                            <span class="badge badge-soft-success">Tersedia sekarang</span>
+                        }
+                        else if (summary.MachineCount == 0)
+                        {
+                            <span class="text-muted">Belum ada mesin</span>
+                        }
+                        else if (summary.EarliestAvailableAt is DateTime eta)
+                        {
+                            if (summary.IsOverdue)
+                            {
+                                <span class="badge badge-soft-danger">Menunggu petugas</span>
+                            }
+                            else
+                            {
+                                <div class="fw-bold fs-5">@Labels.Time(eta) WIB</div>
+                                <div class="small text-muted">estimasi tersedia</div>
+                            }
+                        }
+                        else
+                        {
+                            <span class="badge badge-soft-danger">Tidak tersedia</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-sm @(Model.FilterType is null ? "btn-brand" : "btn-soft")" asp-action="Index">
+        Semua Mesin
+    </a>
+    <a class="btn btn-sm @(Model.FilterType == MachineType.Washer ? "btn-brand" : "btn-soft")"
+       asp-action="Index" asp-route-type="Washer">
+        Mesin Cuci
+    </a>
+    <a class="btn btn-sm @(Model.FilterType == MachineType.Dryer ? "btn-brand" : "btn-soft")"
+       asp-action="Index" asp-route-type="Dryer">
+        Pengering
+    </a>
+</div>
+
 <div class="row g-3 mb-4">
     <div class="col-4">
         <div class="stat-card">
@@ -45,7 +101,11 @@
             <div class="card">
                 <div class="empty-state">
                     <i class="bi bi-cpu"></i>
-                    <p class="mb-0">Belum ada mesin yang terdaftar.</p>
+                    <p class="mb-0">
+                        @(Model.FilterType is null
+                            ? "Belum ada mesin yang terdaftar."
+                            : "Tidak ada mesin untuk filter ini.")
+                    </p>
                 </div>
             </div>
         </div>

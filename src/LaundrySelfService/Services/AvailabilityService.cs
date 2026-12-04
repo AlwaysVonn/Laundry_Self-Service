@@ -11,14 +11,7 @@ public class AvailabilityService(AppDbContext db, IClock clock)
     {
         var now = clock.Now;
 
-        var query = db.Machines.AsNoTracking().AsQueryable();
-
-        if (type.HasValue)
-        {
-            query = query.Where(m => m.Type == type.Value);
-        }
-
-        var machines = await query
+        var allMachines = await db.Machines.AsNoTracking()
             .OrderBy(m => m.MachineCode)
             .ToListAsync(ct);
 
@@ -31,16 +24,20 @@ public class AvailabilityService(AppDbContext db, IClock clock)
             .GroupBy(x => x.MachineId)
             .ToDictionary(g => g.Key, g => g.Min(x => x.EndTime));
 
-        var items = machines
+        DateTime? EtaFor(Machine machine) =>
+            machine.Status == MachineStatus.InUse
+                && etaByMachine.TryGetValue(machine.MachineId, out var endTime)
+                ? endTime
+                : null;
+
+        var displayed = type.HasValue
+            ? allMachines.Where(m => m.Type == type.Value).ToList()
+            : allMachines;
+
+        var items = displayed
             .Select(m =>
             {
-                DateTime? estimatedAt = null;
-                if (m.Status == MachineStatus.InUse
-                    && etaByMachine.TryGetValue(m.MachineId, out var endTime))
-                {
-                    estimatedAt = endTime;
-                }
-
+                var estimatedAt = EtaFor(m);
                 var remainingMinutes = estimatedAt.HasValue
                     ? (int)Math.Ceiling((estimatedAt.Value - now).TotalMinutes)
                     : (int?)null;
@@ -57,10 +54,42 @@ public class AvailabilityService(AppDbContext db, IClock clock)
             })
             .ToList();
 
+        var summaries = new[] { MachineType.Washer, MachineType.Dryer }
+            .Select(machineType =>
+            {
+                var machines = allMachines.Where(m => m.Type == machineType).ToList();
+                var availableNow = machines.Any(m => m.Status == MachineStatus.Available);
+
+                DateTime? earliest = null;
+                if (!availableNow)
+                {
+                    var etas = machines
+                        .Select(EtaFor)
+                        .Where(eta => eta.HasValue)
+                        .Select(eta => eta!.Value)
+                        .ToList();
+
+                    if (etas.Count > 0)
+                    {
+                        earliest = etas.Min();
+                    }
+                }
+
+                return new TypeAvailabilitySummary(
+                    machineType,
+                    machines.Count,
+                    availableNow,
+                    earliest,
+                    earliest.HasValue && earliest.Value < now);
+            })
+            .ToList();
+
         return new AvailabilityViewModel
         {
             UpdatedAt = now,
-            Machines = items
+            FilterType = type,
+            Machines = items,
+            TypeSummaries = summaries
         };
     }
 }
