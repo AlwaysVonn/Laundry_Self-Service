@@ -1,0 +1,107 @@
+@model AvailabilityViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Ketersediaan Mesin";
+    var updatedAt = ViewBag.UpdatedAt is DateTime value ? value : DateTime.Now;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Ketersediaan Mesin</h1>
+        <p class="page-subtitle">Pantau status mesin cuci dan pengering sebelum datang.</p>
+    </div>
+    <span class="badge badge-soft-info">
+        <i class="bi bi-arrow-repeat me-1"></i>Diperbarui @Labels.Time(updatedAt) WIB
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="stat-card">
+            <div class="stat-label">Tersedia</div>
+            <div class="stat-value text-success">@Model.AvailableCount</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="stat-card">
+            <div class="stat-label">Dipakai</div>
+            <div class="stat-value">@Model.InUseCount</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="stat-card">
+            <div class="stat-label">Perbaikan</div>
+            <div class="stat-value">@Model.OutOfServiceCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    @if (Model.Machines.Count == 0)
+    {
+        <div class="col-12">
+            <div class="card">
+                <div class="empty-state">
+                    <i class="bi bi-cpu"></i>
+                    <p class="mb-0">Belum ada mesin yang terdaftar.</p>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        foreach (var machine in Model.Machines)
+        {
+            var statusClass = machine.Status switch
+            {
+                MachineStatus.Available => "is-available",
+                MachineStatus.InUse => "is-inuse",
+                _ => "is-out"
+            };
+
+            <div class="col-6 col-md-4 col-xl-3">
+                <div class="board-card @statusClass">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div>
+                            <div class="board-code">@machine.MachineCode</div>
+                            <div class="small text-muted">
+                                @Labels.MachineTypeLabel(machine.Type) &middot; @machine.CapacityKg.ToString("0.##") kg
+                            </div>
+                        </div>
+                        <span class="badge @Labels.MachineStatusClass(machine.Status)">
+                            @Labels.MachineStatusLabel(machine.Status)
+                        </span>
+                    </div>
+
+                    <div class="board-status mt-3">
+                        @if (machine.Status == MachineStatus.Available)
+                        {
+                            <i class="bi bi-check2-circle text-success"></i>
+                            <span>Tersedia sekarang</span>
+                        }
+                        else if (machine.Status == MachineStatus.InUse)
+                        {
+                            <i class="bi bi-hourglass-split text-warning"></i>
+                            <span>Sedang dipakai</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-tools text-danger"></i>
+                            <span>Tidak tersedia (perbaikan)</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<p class="small text-muted text-center mt-4 mb-0">
+    Halaman ini menyegarkan data secara otomatis setiap 30 detik.
+</p>
+
+@section Scripts {
+    <script>
+        window.setTimeout(function () { window.location.reload(); }, 30000);
+    </script>
+}

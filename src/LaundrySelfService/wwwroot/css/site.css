@@ -490,6 +490,49 @@ body.sidebar-open .sidebar-backdrop {
     font-size: .82rem;
 }
 
+/* ---------- Availability board ---------- */
+
+.board-card {
+    height: 100%;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--card-border);
+    border-left: 5px solid var(--ink-300);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow-sm);
+}
+
+.board-card.is-available {
+    border-left-color: #16a34a;
+}
+
+.board-card.is-inuse {
+    border-left-color: #f59e0b;
+}
+
+.board-card.is-out {
+    border-left-color: #dc2626;
+}
+
+.board-code {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+}
+
+.board-status {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    font-size: .9rem;
+    color: var(--ink-700);
+}
+
+.board-status i {
+    margin-top: .1rem;
+}
+
 /* ---------- Auth ---------- */
 
 .auth-wrap {
