@@ -1,0 +1,55 @@
+@model MaintenanceLog
+@{
+    ViewData["Title"] = "Hapus Maintenance";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hapus Maintenance</h1>
+        <p class="page-subtitle">Konfirmasi penghapusan log maintenance.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row mb-3">
+            <dt class="col-sm-3">Mesin</dt>
+            <dd class="col-sm-9">@Model.Machine.MachineCode - @Labels.MachineTypeLabel(Model.Machine.Type)</dd>
+
+            <dt class="col-sm-3">Tanggal</dt>
+            <dd class="col-sm-9">@Labels.Date(Model.MaintenanceDate)</dd>
+
+            <dt class="col-sm-3">Deskripsi</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+
+            <dt class="col-sm-3">Biaya</dt>
+            <dd class="col-sm-9">@Labels.Rupiah(Model.Cost)</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                <span class="badge @Labels.MaintenanceStatusClass(Model.Status)">
+                    @Labels.MaintenanceStatusLabel(Model.Status)
+                </span>
+            </dd>
+        </dl>
+
+        @if (Model.Status == MaintenanceStatus.Open)
+        {
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Log ini masih terbuka. Menghapusnya akan mengembalikan mesin ke <strong>Tersedia</strong> bila tidak ada log terbuka lain.
+            </div>
+        }
+
+        <p class="text-muted small">Tindakan ini tidak dapat dibatalkan.</p>
+
+        <div class="d-flex gap-2">
+            <form asp-action="DeleteConfirmed" method="post" data-disable-on-submit>
+                <input type="hidden" name="id" value="@Model.LogId" />
+                <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Hapus</button>
+            </form>
+            <a class="btn btn-light" asp-action="Index">Batal</a>
+        </div>
+    </div>
+</div>

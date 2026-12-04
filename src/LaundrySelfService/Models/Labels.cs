@@ -88,6 +88,8 @@ public static class Labels
 
     public static string Date(DateTime value) => value.ToString("dd MMM yyyy", Id);
 
+    public static string Date(DateOnly value) => value.ToString("dd MMM yyyy", Id);
+
     public static string DateTimeValue(DateTime value) => value.ToString("dd MMM yyyy HH:mm", Id);
 
     public static string Time(DateTime value) => value.ToString("HH:mm", Id);

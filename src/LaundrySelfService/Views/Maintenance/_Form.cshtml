@@ -1,0 +1,66 @@
+@model MaintenanceFormViewModel
+@{
+    var isEdit = ViewBag.IsEdit == true;
+    var machines = ViewBag.Machines as IReadOnlyList<Machine> ?? Array.Empty<Machine>();
+}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="MachineId" class="form-label"></label>
+        @if (isEdit)
+        {
+            <input class="form-control" value="@ViewBag.MachineLabel" disabled />
+            <input type="hidden" asp-for="MachineId" />
+        }
+        else
+        {
+            <select asp-for="MachineId" class="form-select">
+                <option value="">Pilih mesin yang tersedia</option>
+                @foreach (var machine in machines)
+                {
+                    <option value="@machine.MachineId">
+                        @machine.MachineCode - @Labels.MachineTypeLabel(machine.Type) (@machine.CapacityKg.ToString("0.##") kg)
+                    </option>
+                }
+            </select>
+            <div class="form-text">Hanya mesin berstatus Tersedia yang bisa dibuka untuk maintenance.</div>
+        }
+        <span asp-validation-for="MachineId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="MaintenanceDate" class="form-label"></label>
+        <input asp-for="MaintenanceDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+        <span asp-validation-for="MaintenanceDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"
+                  placeholder="Contoh: Pembersihan filter dan pengecekan drum."></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Cost" class="form-label"></label>
+        <input asp-for="Cost" type="number" min="0" step="1000" class="form-control" />
+        <span asp-validation-for="Cost" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Status" class="form-label"></label>
+        @if (isEdit)
+        {
+            <select asp-for="Status" class="form-select">
+                <option value="@MaintenanceStatus.Open">@Labels.MaintenanceStatusLabel(MaintenanceStatus.Open)</option>
+                <option value="@MaintenanceStatus.Done">@Labels.MaintenanceStatusLabel(MaintenanceStatus.Done)</option>
+            </select>
+            <div class="form-text">Menutup log akan mengembalikan mesin ke Tersedia bila tidak ada log terbuka lain.</div>
+        }
+        else
+        {
+            <input class="form-control" value="@Labels.MaintenanceStatusLabel(MaintenanceStatus.Open)" disabled />
+            <div class="form-text">Log baru selalu dibuka sebagai Dalam Perbaikan dan mesin ditandai tidak tersedia.</div>
+        }
+    </div>
+</div>

@@ -1,0 +1,126 @@
+@model IReadOnlyList<MaintenanceLog>
+@{
+    ViewData["Title"] = "Maintenance";
+    var status = ViewBag.Status as string;
+    var machineId = ViewBag.MachineId as int?;
+    var machines = ViewBag.Machines as IReadOnlyList<Machine> ?? Array.Empty<Machine>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Maintenance</h1>
+        <p class="page-subtitle">Catat perbaikan mesin dan tahan pemakaian selama proses berlangsung.</p>
+    </div>
+    <a class="btn btn-brand" asp-action="Create">
+        <i class="bi bi-plus-lg me-1"></i>Tambah Log
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="status">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Semua status</option>
+                    @foreach (var item in Enum.GetValues<MaintenanceStatus>())
+                    {
+                        <option value="@item" selected="@(status == item.ToString() ? "selected" : null)">
+                            @Labels.MaintenanceStatusLabel(item)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="machineId">Mesin</label>
+                <select id="machineId" name="machineId" class="form-select">
+                    <option value="">Semua mesin</option>
+                    @foreach (var machine in machines)
+                    {
+                        <option value="@machine.MachineId" selected="@(machineId == machine.MachineId ? "selected" : null)">
+                            @machine.MachineCode
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-soft"><i class="bi bi-funnel me-1"></i>Filter</button>
+            </div>
+            <div class="col-md-2 d-grid">
+                <a class="btn btn-light" asp-action="Index">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Mesin</th>
+                    <th>Deskripsi</th>
+                    <th>Biaya</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="bi bi-tools"></i>
+                                <p class="mb-0">Belum ada log maintenance yang cocok dengan filter.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var log in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@Labels.Date(log.MaintenanceDate)</td>
+                            <td>
+                                <span class="fw-semibold">@log.Machine.MachineCode</span>
+                                <div class="small text-muted">@Labels.MachineTypeLabel(log.Machine.Type)</div>
+                            </td>
+                            <td>
+                                <span class="d-inline-block text-truncate" style="max-width: 320px;" title="@log.Description">
+                                    @log.Description
+                                </span>
+                            </td>
+                            <td class="text-nowrap">@Labels.Rupiah(log.Cost)</td>
+                            <td>
+                                <span class="badge @Labels.MaintenanceStatusClass(log.Status)">
+                                    @Labels.MaintenanceStatusLabel(log.Status)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (log.Status == MaintenanceStatus.Open)
+                                {
+                                    <form asp-action="Close" method="post" class="d-inline"
+                                          data-confirm="Tutup log maintenance ini? Mesin akan kembali tersedia bila tidak ada perbaikan lain.">
+                                        <input type="hidden" name="id" value="@log.LogId" />
+                                        <button type="submit" class="btn btn-sm btn-soft" title="Tutup log">
+                                            <i class="bi bi-check2"></i>
+                                        </button>
+                                    </form>
+                                }
+                                <a class="btn btn-sm btn-soft" asp-action="Edit" asp-route-id="@log.LogId" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@log.LogId" title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

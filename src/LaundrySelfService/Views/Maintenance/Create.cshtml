@@ -1,0 +1,41 @@
+@model MaintenanceFormViewModel
+@{
+    ViewData["Title"] = "Tambah Maintenance";
+    var machines = ViewBag.Machines as IReadOnlyList<Machine> ?? Array.Empty<Machine>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tambah Maintenance</h1>
+        <p class="page-subtitle">Buka log perbaikan untuk mesin yang sedang tersedia.</p>
+    </div>
+    <a class="btn btn-soft" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Kembali</a>
+</div>
+
+@if (machines.Count == 0)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Tidak ada mesin berstatus <strong>Tersedia</strong>. Selesaikan transaksi yang berjalan atau tutup log maintenance lain terlebih dahulu.
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post" data-disable-on-submit>
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+            <partial name="_Form" model="Model" />
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-brand" @(machines.Count == 0 ? "disabled" : null)>
+                    <i class="bi bi-save me-1"></i>Simpan
+                </button>
+                <a class="btn btn-light" asp-action="Index">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
