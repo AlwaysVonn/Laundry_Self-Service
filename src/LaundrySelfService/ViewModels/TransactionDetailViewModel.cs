@@ -6,6 +6,12 @@ public class TransactionDetailViewModel
 {
     public Transaction Transaction { get; init; } = null!;
 
+    /// <summary>Public status URL encoded into the receipt QR code.</summary>
+    public string? StatusUrl { get; init; }
+
+    /// <summary>PNG data URI of the receipt QR code.</summary>
+    public string? StatusQrDataUri { get; init; }
+
     public decimal TotalPaid => Transaction.Payments.Sum(p => p.AmountPaid);
 
     public decimal Remaining => Math.Max(0m, Transaction.TotalPrice - TotalPaid);

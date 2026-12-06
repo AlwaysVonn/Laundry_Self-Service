@@ -13,7 +13,9 @@ namespace LaundrySelfService.Controllers;
 public class TransaksiController(
     AppDbContext db,
     TransactionService transactions,
-    PaymentService payments) : Controller
+    PaymentService payments,
+    IQrCodeService qrCodes,
+    IConfiguration configuration) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken ct)
@@ -234,7 +236,19 @@ public class TransaksiController(
         }
 
         ViewData["Title"] = $"Struk {transaction.TransactionCode}";
-        return View(new TransactionDetailViewModel { Transaction = transaction });
+
+        var configuredBase = configuration["Shop:PublicBaseUrl"];
+        var baseUrl = string.IsNullOrWhiteSpace(configuredBase)
+            ? $"{Request.Scheme}://{Request.Host}"
+            : configuredBase.TrimEnd('/');
+        var statusUrl = $"{baseUrl}/status/{Uri.EscapeDataString(transaction.TransactionCode)}";
+
+        return View(new TransactionDetailViewModel
+        {
+            Transaction = transaction,
+            StatusUrl = statusUrl,
+            StatusQrDataUri = qrCodes.ToPngDataUri(statusUrl)
+        });
     }
 
     [HttpPost]

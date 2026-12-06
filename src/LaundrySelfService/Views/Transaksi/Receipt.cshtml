@@ -112,6 +112,18 @@
             <span>@Labels.TransactionStatusLabel(transaction.Status)</span>
         </div>
 
+        @if (!string.IsNullOrEmpty(Model.StatusQrDataUri))
+        {
+            <div class="receipt-divider"></div>
+
+            <div class="text-center">
+                <img src="@Model.StatusQrDataUri" alt="QR cek status transaksi"
+                     class="receipt-qr" width="136" height="136" />
+                <div class="small text-muted mt-1">Pindai untuk cek status</div>
+                <div class="small text-muted text-break">@Model.StatusUrl</div>
+            </div>
+        }
+
         <div class="text-center small text-muted mt-4">
             <div class="fw-semibold text-dark">Terima kasih</div>
             <div>Simpan struk ini sebagai bukti transaksi.</div>

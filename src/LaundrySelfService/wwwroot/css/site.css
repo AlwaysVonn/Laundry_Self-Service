@@ -578,6 +578,11 @@ body.sidebar-open .sidebar-backdrop {
     font-size: .85rem;
 }
 
+.receipt-qr {
+    image-rendering: pixelated;
+    max-width: 100%;
+}
+
 /* ---------- Print ---------- */
 
 @media print {
