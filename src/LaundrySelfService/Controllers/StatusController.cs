@@ -4,11 +4,13 @@ using LaundrySelfService.Services;
 using LaundrySelfService.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace LaundrySelfService.Controllers;
 
 [AllowAnonymous]
+[EnableRateLimiting("public-read")]
 public class StatusController(AppDbContext db, IClock clock) : Controller
 {
     [HttpGet("/status")]

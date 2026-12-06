@@ -63,8 +63,9 @@
         });
     }, 6000);
 
-    // Prevent double submits: disable the submit button while the form posts.
-    document.querySelectorAll('form[data-disable-on-submit]').forEach(function (form) {
+    // Prevent double submits: confirm when requested and disable the submit button
+    // while any POST form is in flight.
+    document.querySelectorAll('form[method="post"], form[data-disable-on-submit]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
                 event.preventDefault();
@@ -79,19 +80,6 @@
             button.disabled = true;
             button.dataset.originalHtml = button.innerHTML;
             button.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memproses...';
-        });
-    });
-
-    // Confirmation for actions that are not part of a disable-on-submit form.
-    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-        if (form.hasAttribute('data-disable-on-submit')) {
-            return;
-        }
-
-        form.addEventListener('submit', function (event) {
-            if (!window.confirm(form.dataset.confirm)) {
-                event.preventDefault();
-            }
         });
     });
     document.querySelectorAll('[data-filter-select]').forEach(function (input) {

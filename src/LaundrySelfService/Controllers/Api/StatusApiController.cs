@@ -4,6 +4,7 @@ using LaundrySelfService.Services;
 using LaundrySelfService.ViewModels.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace LaundrySelfService.Controllers.Api;
@@ -14,6 +15,7 @@ namespace LaundrySelfService.Controllers.Api;
 /// </summary>
 [Route("api/v1/status")]
 [AllowAnonymous]
+[EnableRateLimiting("public-read")]
 public class StatusApiController(AppDbContext db, IClock clock) : ApiControllerBase
 {
     [HttpGet("{code}")]

@@ -4,12 +4,14 @@ using LaundrySelfService.ViewModels;
 using LaundrySelfService.ViewModels.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LaundrySelfService.Controllers.Api;
 
 /// <summary>Public availability board data, safe to expose without authentication.</summary>
 [Route("api/v1/availability")]
 [AllowAnonymous]
+[EnableRateLimiting("public-read")]
 public class AvailabilityApiController(AvailabilityService availability) : ApiControllerBase
 {
     [HttpGet]

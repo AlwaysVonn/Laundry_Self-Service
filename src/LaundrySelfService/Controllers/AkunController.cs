@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using LaundrySelfService.Data;
 using LaundrySelfService.Models;
+using LaundrySelfService.Services;
 using LaundrySelfService.ViewModels;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -11,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LaundrySelfService.Controllers;
 
-public class AkunController(AppDbContext db) : Controller
+public class AkunController(AppDbContext db, LoginThrottle throttle) : Controller
 {
     private readonly PasswordHasher<User> _hasher = new();
 
@@ -41,10 +42,22 @@ public class AkunController(AppDbContext db) : Controller
         }
 
         var username = vm.Username.Trim();
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        if (throttle.IsBlocked(ip, username, out var retryAfter))
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            var minutes = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes));
+            ModelState.AddModelError(string.Empty,
+                $"Terlalu banyak percobaan login. Coba lagi dalam {minutes} menit.");
+            return View(vm);
+        }
+
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username, ct);
 
         if (user is null)
         {
+            throttle.RecordFailure(ip, username);
             ModelState.AddModelError(string.Empty, "Username atau password salah.");
             return View(vm);
         }
@@ -52,9 +65,12 @@ public class AkunController(AppDbContext db) : Controller
         var verification = _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password);
         if (verification == PasswordVerificationResult.Failed)
         {
+            throttle.RecordFailure(ip, username);
             ModelState.AddModelError(string.Empty, "Username atau password salah.");
             return View(vm);
         }
+
+        throttle.Reset(ip, username);
 
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
         {
