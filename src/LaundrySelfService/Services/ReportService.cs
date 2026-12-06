@@ -12,9 +12,18 @@ public class ReportService(AppDbContext db)
         var start = from.ToDateTime(TimeOnly.MinValue);
         var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
+        // Fetch the payment rows once and aggregate in memory. It keeps the report
+        // provider-agnostic (SQLite cannot SUM decimals) and avoids four queries.
         var payments = await db.Payments.AsNoTracking()
             .Where(p => p.PaidAt >= start && p.PaidAt < end)
-            .Select(p => new { p.PaidAt, p.AmountPaid })
+            .Select(p => new
+            {
+                p.PaidAt,
+                p.AmountPaid,
+                p.Method,
+                p.Transaction.MachineId,
+                p.Transaction.UserId
+            })
             .ToListAsync(ct);
 
         var revenueByDate = payments
@@ -41,11 +50,9 @@ public class ReportService(AppDbContext db)
                 revenueByDate.TryGetValue(date, out var revenue) ? revenue : 0m));
         }
 
-        var revenueByMachine = await db.Payments.AsNoTracking()
-            .Where(p => p.PaidAt >= start && p.PaidAt < end)
-            .GroupBy(p => p.Transaction.MachineId)
-            .Select(g => new { MachineId = g.Key, Revenue = g.Sum(p => p.AmountPaid) })
-            .ToDictionaryAsync(x => x.MachineId, x => x.Revenue, ct);
+        var revenueByMachine = payments
+            .GroupBy(p => p.MachineId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.AmountPaid));
 
         var usageRows = await db.Transactions.AsNoTracking()
             .Where(t => t.Status != TransactionStatus.Cancelled
@@ -71,29 +78,21 @@ public class ReportService(AppDbContext db)
                 revenueByMachine.TryGetValue(x.MachineId, out var revenue) ? revenue : 0m))
             .ToList();
 
-        var paymentMethods = await db.Payments.AsNoTracking()
-            .Where(p => p.PaidAt >= start && p.PaidAt < end)
+        var paymentMethods = payments
             .GroupBy(p => p.Method)
-            .Select(g => new
-            {
-                Method = g.Key,
-                PaymentCount = g.Count(),
-                Total = g.Sum(p => p.AmountPaid)
-            })
+            .Select(g => new PaymentMethodReportRow(
+                g.Key,
+                g.Count(),
+                g.Sum(p => p.AmountPaid)))
             .OrderByDescending(x => x.Total)
             .ThenBy(x => x.Method)
-            .ToListAsync(ct);
+            .ToList();
 
-        var paymentByUser = await db.Payments.AsNoTracking()
-            .Where(p => p.PaidAt >= start && p.PaidAt < end)
-            .GroupBy(p => p.Transaction.UserId)
-            .Select(g => new
-            {
-                UserId = g.Key,
-                PaymentCount = g.Count(),
-                Total = g.Sum(p => p.AmountPaid)
-            })
-            .ToDictionaryAsync(x => x.UserId, ct);
+        var paymentByUser = payments
+            .GroupBy(p => p.UserId)
+            .ToDictionary(
+                g => g.Key,
+                g => (PaymentCount: g.Count(), Total: g.Sum(p => p.AmountPaid)));
 
         var transactionsByUser = await db.Transactions.AsNoTracking()
             .Where(t => t.StartTime >= start && t.StartTime < end)
@@ -117,8 +116,8 @@ public class ReportService(AppDbContext db)
                     u.FullName,
                     u.Username,
                     transactionCount,
-                    payment?.PaymentCount ?? 0,
-                    payment?.Total ?? 0m);
+                    payment.PaymentCount,
+                    payment.Total);
             })
             .OrderByDescending(r => r.TotalCollected)
             .ThenBy(r => r.FullName)
@@ -131,7 +130,6 @@ public class ReportService(AppDbContext db)
             RevenueByDay = revenueByDay,
             MachineUsage = machineUsage,
             PaymentMethods = paymentMethods
-                .Select(x => new PaymentMethodReportRow(x.Method, x.PaymentCount, x.Total))
                 .ToList(),
             Cashiers = cashiers
         };
