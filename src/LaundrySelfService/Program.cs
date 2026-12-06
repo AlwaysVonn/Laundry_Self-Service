@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -95,7 +96,20 @@ builder.Services
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Laundry Self-Service API",
+        Version = "v1",
+        Description = "REST API untuk sistem manajemen laundry swalayan."
+    });
+
+    // Only document REST endpoints, never the MVC views.
+    options.DocInclusionPredicate((_, api) =>
+        api.RelativePath is not null &&
+        api.RelativePath.StartsWith("api/v1", StringComparison.OrdinalIgnoreCase));
+});
 
 var app = builder.Build();
 
@@ -116,6 +130,13 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Laundry Self-Service API v1");
+    options.DocumentTitle = "Laundry Self-Service API";
+});
+
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseStatusCodePagesWithReExecute("/not-found"));
@@ -123,6 +144,26 @@ app.UseWhen(
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Anonymous liveness probe for monitoring and deployment smoke tests.
+app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
+{
+    try
+    {
+        if (await db.Database.CanConnectAsync(ct))
+        {
+            return Results.Ok(new { status = "healthy", database = "connected" });
+        }
+    }
+    catch
+    {
+        // Reported below as an unhealthy response.
+    }
+
+    return Results.Json(
+        new { status = "unhealthy", database = "disconnected" },
+        statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
