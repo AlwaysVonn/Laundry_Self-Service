@@ -25,14 +25,27 @@ public sealed record CashierReportRowDto(
     int PaymentCount,
     decimal TotalCollected);
 
-public sealed record ReportDto(
+public sealed record RevenueReportDto(
     DateOnly From,
     DateOnly To,
-    IReadOnlyList<RevenueReportRowDto> RevenueByDay,
-    IReadOnlyList<MachineUsageReportRowDto> MachineUsage,
-    IReadOnlyList<PaymentMethodReportRowDto> PaymentMethods,
-    IReadOnlyList<CashierReportRowDto> Cashiers,
+    IReadOnlyList<RevenueReportRowDto> Rows,
     decimal TotalRevenue,
-    int TotalTransactions,
-    int TotalMachineUsage,
+    int TotalTransactions);
+
+public sealed record MachineUsageReportDto(
+    DateOnly From,
+    DateOnly To,
+    IReadOnlyList<MachineUsageReportRowDto> Rows,
+    int TotalUsage);
+
+public sealed record PaymentMethodReportDto(
+    DateOnly From,
+    DateOnly To,
+    IReadOnlyList<PaymentMethodReportRowDto> Rows,
+    decimal TotalCollected,
     int TotalPayments);
+
+public sealed record CashierSummaryReportDto(
+    DateOnly From,
+    DateOnly To,
+    IReadOnlyList<CashierReportRowDto> Rows);

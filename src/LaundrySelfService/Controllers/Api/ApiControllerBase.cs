@@ -4,12 +4,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace LaundrySelfService.Controllers.Api;
 
 /// <summary>
-/// Shared conventions for every REST endpoint: JSON only, authenticated by
-/// default and business failures mapped to ProblemDetails by the filter.
+/// Shared conventions for every REST endpoint: authenticated by default and
+/// business failures mapped to ProblemDetails by the filter. JSON is the only
+/// configured formatter, so successful responses stay application/json while
+/// ProblemDetails results keep their application/problem+json content type.
 /// </summary>
 [ApiController]
 [Authorize]
-[Produces("application/json")]
 [ServiceFilter(typeof(ApiExceptionFilter))]
 public abstract class ApiControllerBase : ControllerBase
 {
