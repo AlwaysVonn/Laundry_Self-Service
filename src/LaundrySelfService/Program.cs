@@ -6,6 +6,7 @@ using LaundrySelfService.Models;
 using LaundrySelfService.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,22 @@ var builder = WebApplication.CreateBuilder(args);
 // or the ConnectionStrings__Default environment variable.
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Database=laundry_self_service;Username=postgres;Password=postgres";
+
+// MonsterASP/IIS terminates TLS in front of the app. When an extra reverse proxy
+// sits ahead of the site, set ReverseProxy:Enabled=true so the forwarded scheme,
+// host and client IP are applied to the request. The switch is explicit because
+// trusting arbitrary X-Forwarded-* headers would let clients spoof their IP and
+// bypass the login throttle and rate limiter.
+if (builder.Configuration.GetValue<bool>("ReverseProxy:Enabled"))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders =
+            ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 
 builder.Services.AddDbContext<AppDbContext>(options => options
     .UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure())
@@ -155,6 +172,13 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+// Must be the first middleware so every later component sees the real scheme
+// and client address when the app runs behind a proxy.
+if (builder.Configuration.GetValue<bool>("ReverseProxy:Enabled"))
+{
+    app.UseForwardedHeaders();
+}
 
 if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
 {
