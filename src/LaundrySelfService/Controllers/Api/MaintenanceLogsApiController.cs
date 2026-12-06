@@ -14,6 +14,7 @@ public class MaintenanceLogsApiController(MachineService machines, AppDbContext 
     public async Task<ActionResult<PagedResponse<MaintenanceLogDto>>> List(
         MaintenanceStatus? status,
         int? machineId,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -32,11 +33,16 @@ public class MaintenanceLogsApiController(MachineService machines, AppDbContext 
             query = query.Where(l => l.MachineId == machineId.Value);
         }
 
+        query = sort switch
+        {
+            "date_asc" => query.OrderBy(l => l.MaintenanceDate).ThenBy(l => l.LogId),
+            "machine_asc" => query.OrderBy(l => l.Machine.MachineCode).ThenByDescending(l => l.MaintenanceDate),
+            _ => query.OrderByDescending(l => l.MaintenanceDate).ThenByDescending(l => l.LogId)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderByDescending(l => l.MaintenanceDate)
-            .ThenByDescending(l => l.LogId)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);

@@ -12,7 +12,11 @@ public class PelangganController(AppDbContext db) : Controller
 {
     private const int HistoryLimit = 20;
 
-    public async Task<IActionResult> Index(string? q, CancellationToken ct)
+    public async Task<IActionResult> Index(
+        string? q,
+        string? sort,
+        int page = 1,
+        CancellationToken ct = default)
     {
         var query = db.Customers.AsNoTracking().AsQueryable();
 
@@ -24,10 +28,20 @@ public class PelangganController(AppDbContext db) : Controller
                 c.Phone.Contains(term));
         }
 
+        var sortKey = NormalizeSort(sort);
+        query = sortKey switch
+        {
+            "name_desc" => query.OrderByDescending(c => c.FullName).ThenBy(c => c.CustomerId),
+            "phone_asc" => query.OrderBy(c => c.Phone).ThenBy(c => c.FullName),
+            "phone_desc" => query.OrderByDescending(c => c.Phone).ThenBy(c => c.FullName),
+            _ => query.OrderBy(c => c.FullName).ThenBy(c => c.CustomerId)
+        };
+
         ViewData["Title"] = "Pelanggan";
         ViewBag.Query = q;
+        ViewBag.Sort = sortKey;
 
-        var customers = await query.OrderBy(c => c.FullName).ToListAsync(ct);
+        var customers = await query.ToPagedResultAsync(page, QueryableExtensions.DefaultPageSize, ct);
         return View(customers);
     }
 
@@ -162,6 +176,15 @@ public class PelangganController(AppDbContext db) : Controller
             .OrderByDescending(t => t.StartTime)
             .Take(HistoryLimit)
             .ToListAsync(ct);
+
+    private static string NormalizeSort(string? sort) =>
+        sort?.Trim().ToLowerInvariant() switch
+        {
+            "name_desc" => "name_desc",
+            "phone_asc" => "phone_asc",
+            "phone_desc" => "phone_desc",
+            _ => "name_asc"
+        };
 
     // The seeded Guest record is what walk-in transactions attach to, so it must survive.
     private static bool IsGuest(Customer customer) =>

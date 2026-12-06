@@ -15,6 +15,7 @@ public class ServicesApiController(AppDbContext db) : ApiControllerBase
     public async Task<ActionResult<PagedResponse<ServiceDto>>> List(
         string? q,
         MachineType? type,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -32,10 +33,19 @@ public class ServicesApiController(AppDbContext db) : ApiControllerBase
             query = query.Where(s => s.MachineType == type.Value);
         }
 
+        query = sort switch
+        {
+            "name_desc" => query.OrderByDescending(s => s.Name),
+            "price_asc" => query.OrderBy(s => s.Price).ThenBy(s => s.Name),
+            "price_desc" => query.OrderByDescending(s => s.Price).ThenBy(s => s.Name),
+            "duration_asc" => query.OrderBy(s => s.DurationMinutes).ThenBy(s => s.Name),
+            "duration_desc" => query.OrderByDescending(s => s.DurationMinutes).ThenBy(s => s.Name),
+            _ => query.OrderBy(s => s.Name)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderBy(s => s.Name)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);

@@ -16,6 +16,7 @@ public class MachinesApiController(AppDbContext db) : ApiControllerBase
         string? q,
         MachineType? type,
         MachineStatus? status,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -38,10 +39,18 @@ public class MachinesApiController(AppDbContext db) : ApiControllerBase
             query = query.Where(m => m.Status == status.Value);
         }
 
+        query = sort switch
+        {
+            "code_desc" => query.OrderByDescending(m => m.MachineCode),
+            "capacity_asc" => query.OrderBy(m => m.CapacityKg).ThenBy(m => m.MachineCode),
+            "capacity_desc" => query.OrderByDescending(m => m.CapacityKg).ThenBy(m => m.MachineCode),
+            "status_asc" => query.OrderBy(m => m.Status).ThenBy(m => m.MachineCode),
+            _ => query.OrderBy(m => m.MachineCode)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderBy(m => m.MachineCode)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);

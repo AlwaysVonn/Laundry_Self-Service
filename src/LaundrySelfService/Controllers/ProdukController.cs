@@ -10,7 +10,12 @@ namespace LaundrySelfService.Controllers;
 [Authorize(Roles = "Admin")]
 public class ProdukController(AppDbContext db) : Controller
 {
-    public async Task<IActionResult> Index(string? q, bool? lowStock, CancellationToken ct)
+    public async Task<IActionResult> Index(
+        string? q,
+        bool? lowStock,
+        string? sort,
+        int page = 1,
+        CancellationToken ct = default)
     {
         var query = db.Products.AsNoTracking().AsQueryable();
 
@@ -25,11 +30,23 @@ public class ProdukController(AppDbContext db) : Controller
             query = query.Where(p => p.StockQty < p.MinStock);
         }
 
+        var sortKey = NormalizeSort(sort);
+        query = sortKey switch
+        {
+            "name_desc" => query.OrderByDescending(p => p.Name),
+            "stock_asc" => query.OrderBy(p => p.StockQty).ThenBy(p => p.Name),
+            "stock_desc" => query.OrderByDescending(p => p.StockQty).ThenBy(p => p.Name),
+            "price_asc" => query.OrderBy(p => p.UnitPrice).ThenBy(p => p.Name),
+            "price_desc" => query.OrderByDescending(p => p.UnitPrice).ThenBy(p => p.Name),
+            _ => query.OrderBy(p => p.Name)
+        };
+
         ViewData["Title"] = "Produk";
         ViewBag.Query = q;
         ViewBag.LowStock = lowStock == true;
+        ViewBag.Sort = sortKey;
 
-        var products = await query.OrderBy(p => p.Name).ToListAsync(ct);
+        var products = await query.ToPagedResultAsync(page, QueryableExtensions.DefaultPageSize, ct);
         return View(products);
     }
 
@@ -185,6 +202,17 @@ public class ProdukController(AppDbContext db) : Controller
         TempData["Success"] = $"Produk {product.Name} berhasil dihapus.";
         return RedirectToAction(nameof(Index));
     }
+
+    private static string NormalizeSort(string? sort) =>
+        sort?.Trim().ToLowerInvariant() switch
+        {
+            "name_desc" => "name_desc",
+            "stock_asc" => "stock_asc",
+            "stock_desc" => "stock_desc",
+            "price_asc" => "price_asc",
+            "price_desc" => "price_desc",
+            _ => "name_asc"
+        };
 
     private static void Normalise(ProductFormViewModel vm)
     {

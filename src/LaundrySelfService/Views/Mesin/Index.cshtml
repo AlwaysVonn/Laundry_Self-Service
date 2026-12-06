@@ -1,9 +1,10 @@
-@model IReadOnlyList<Machine>
+@model LaundrySelfService.ViewModels.PagedResult<Machine>
 @{
     ViewData["Title"] = "Mesin";
     var q = ViewBag.Query as string;
     var type = ViewBag.Type as string;
     var status = ViewBag.Status as string;
+    var sort = ViewBag.Sort as string ?? "code_asc";
 }
 
 <div class="page-header">
@@ -19,17 +20,17 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label" for="q">Cari kode mesin</label>
                 <input id="q" name="q" value="@q" class="form-control" placeholder="Contoh: W-01" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label" for="type">Tipe</label>
                 <select id="type" name="type" class="form-select">
                     <option value="">Semua tipe</option>
                     @foreach (var item in Enum.GetValues<MachineType>())
                     {
-                        <option value="@item" selected="@(type == item.ToString())">@Labels.MachineTypeLabel(item)</option>
+                        <option value="@item" selected="@(type == item.ToString() ? "selected" : null)">@Labels.MachineTypeLabel(item)</option>
                     }
                 </select>
             </div>
@@ -39,8 +40,18 @@
                     <option value="">Semua status</option>
                     @foreach (var item in Enum.GetValues<MachineStatus>())
                     {
-                        <option value="@item" selected="@(status == item.ToString())">@Labels.MachineStatusLabel(item)</option>
+                        <option value="@item" selected="@(status == item.ToString() ? "selected" : null)">@Labels.MachineStatusLabel(item)</option>
                     }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="sort">Urutkan</label>
+                <select id="sort" name="sort" class="form-select">
+                    <option value="code_asc" selected="@(sort == "code_asc" ? "selected" : null)">Kode A-Z</option>
+                    <option value="code_desc" selected="@(sort == "code_desc" ? "selected" : null)">Kode Z-A</option>
+                    <option value="capacity_desc" selected="@(sort == "capacity_desc" ? "selected" : null)">Kapasitas terbesar</option>
+                    <option value="capacity_asc" selected="@(sort == "capacity_asc" ? "selected" : null)">Kapasitas terkecil</option>
+                    <option value="status_asc" selected="@(sort == "status_asc" ? "selected" : null)">Status</option>
                 </select>
             </div>
             <div class="col-md-2 d-grid">
@@ -51,6 +62,10 @@
 </div>
 
 <div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-cpu me-1"></i>Daftar Mesin</span>
+        <span class="small text-muted">@Model.TotalItems mesin ditemukan</span>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover mb-0">
             <thead>
@@ -63,7 +78,7 @@
                 </tr>
             </thead>
             <tbody>
-                @if (Model.Count == 0)
+                @if (Model.Items.Count == 0)
                 {
                     <tr>
                         <td colspan="5">
@@ -76,7 +91,7 @@
                 }
                 else
                 {
-                    foreach (var machine in Model)
+                    foreach (var machine in Model.Items)
                     {
                         <tr>
                             <td class="fw-semibold">@machine.MachineCode</td>
@@ -101,4 +116,5 @@
             </tbody>
         </table>
     </div>
+    <partial name="_Pager" model="(Model.Page, Model.TotalPages)" />
 </div>

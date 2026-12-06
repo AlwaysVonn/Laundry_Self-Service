@@ -19,6 +19,7 @@ public class UsersApiController(AppDbContext db) : ApiControllerBase
     public async Task<ActionResult<PagedResponse<UserDto>>> List(
         string? q,
         UserRole? role,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -38,10 +39,18 @@ public class UsersApiController(AppDbContext db) : ApiControllerBase
             query = query.Where(u => u.Role == role.Value);
         }
 
+        query = sort switch
+        {
+            "name_desc" => query.OrderByDescending(u => u.FullName).ThenBy(u => u.UserId),
+            "username_asc" => query.OrderBy(u => u.Username),
+            "username_desc" => query.OrderByDescending(u => u.Username),
+            "role_asc" => query.OrderBy(u => u.Role).ThenBy(u => u.FullName),
+            _ => query.OrderBy(u => u.FullName).ThenBy(u => u.UserId)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderBy(u => u.FullName)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);

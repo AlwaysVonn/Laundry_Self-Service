@@ -13,6 +13,7 @@ public class PaymentsApiController(AppDbContext db, PaymentService payments) : A
     [HttpGet]
     public async Task<ActionResult<PagedResponse<PaymentDto>>> List(
         int? transactionId,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -26,11 +27,17 @@ public class PaymentsApiController(AppDbContext db, PaymentService payments) : A
             query = query.Where(p => p.TransactionId == transactionId.Value);
         }
 
+        query = sort switch
+        {
+            "date_asc" => query.OrderBy(p => p.PaidAt).ThenBy(p => p.PaymentId),
+            "amount_asc" => query.OrderBy(p => p.AmountPaid).ThenByDescending(p => p.PaidAt),
+            "amount_desc" => query.OrderByDescending(p => p.AmountPaid).ThenByDescending(p => p.PaidAt),
+            _ => query.OrderByDescending(p => p.PaidAt).ThenByDescending(p => p.PaymentId)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderByDescending(p => p.PaidAt)
-            .ThenByDescending(p => p.PaymentId)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);

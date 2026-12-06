@@ -15,6 +15,7 @@ public class ProductsApiController(AppDbContext db) : ApiControllerBase
     public async Task<ActionResult<PagedResponse<ProductDto>>> List(
         string? q,
         bool? lowStock,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -32,10 +33,19 @@ public class ProductsApiController(AppDbContext db) : ApiControllerBase
             query = query.Where(p => p.StockQty < p.MinStock);
         }
 
+        query = sort switch
+        {
+            "name_desc" => query.OrderByDescending(p => p.Name),
+            "stock_asc" => query.OrderBy(p => p.StockQty).ThenBy(p => p.Name),
+            "stock_desc" => query.OrderByDescending(p => p.StockQty).ThenBy(p => p.Name),
+            "price_asc" => query.OrderBy(p => p.UnitPrice).ThenBy(p => p.Name),
+            "price_desc" => query.OrderByDescending(p => p.UnitPrice).ThenBy(p => p.Name),
+            _ => query.OrderBy(p => p.Name)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderBy(p => p.Name)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);

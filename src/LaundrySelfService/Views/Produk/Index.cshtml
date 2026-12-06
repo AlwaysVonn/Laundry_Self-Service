@@ -1,8 +1,9 @@
-@model IReadOnlyList<Product>
+@model LaundrySelfService.ViewModels.PagedResult<Product>
 @{
     ViewData["Title"] = "Produk";
     var q = ViewBag.Query as string;
     var lowStock = ViewBag.LowStock == true;
+    var sort = ViewBag.Sort as string ?? "name_asc";
 }
 
 <div class="page-header">
@@ -18,11 +19,22 @@
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label class="form-label" for="q">Cari nama produk</label>
                 <input id="q" name="q" value="@q" class="form-control" placeholder="Contoh: Deterjen" />
             </div>
             <div class="col-md-3">
+                <label class="form-label" for="sort">Urutkan</label>
+                <select id="sort" name="sort" class="form-select">
+                    <option value="name_asc" selected="@(sort == "name_asc" ? "selected" : null)">Nama A-Z</option>
+                    <option value="name_desc" selected="@(sort == "name_desc" ? "selected" : null)">Nama Z-A</option>
+                    <option value="stock_asc" selected="@(sort == "stock_asc" ? "selected" : null)">Stok tersedikit</option>
+                    <option value="stock_desc" selected="@(sort == "stock_desc" ? "selected" : null)">Stok terbanyak</option>
+                    <option value="price_desc" selected="@(sort == "price_desc" ? "selected" : null)">Harga tertinggi</option>
+                    <option value="price_asc" selected="@(sort == "price_asc" ? "selected" : null)">Harga terendah</option>
+                </select>
+            </div>
+            <div class="col-md-2">
                 <div class="form-check mt-4 pt-2">
                     <input id="lowStock" name="lowStock" value="true" type="checkbox" class="form-check-input"
                            checked="@lowStock" />
@@ -38,6 +50,10 @@
 </div>
 
 <div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-box-seam me-1"></i>Daftar Produk</span>
+        <span class="small text-muted">@Model.TotalItems produk ditemukan</span>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover mb-0">
             <thead>
@@ -51,7 +67,7 @@
                 </tr>
             </thead>
             <tbody>
-                @if (Model.Count == 0)
+                @if (Model.Items.Count == 0)
                 {
                     <tr>
                         <td colspan="6">
@@ -64,7 +80,7 @@
                 }
                 else
                 {
-                    foreach (var product in Model)
+                    foreach (var product in Model.Items)
                     {
                         <tr>
                             <td class="fw-semibold">@product.Name</td>
@@ -102,4 +118,5 @@
             </tbody>
         </table>
     </div>
+    <partial name="_Pager" model="(Model.Page, Model.TotalPages)" />
 </div>

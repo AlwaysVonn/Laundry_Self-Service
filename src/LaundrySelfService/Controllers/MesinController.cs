@@ -10,7 +10,13 @@ namespace LaundrySelfService.Controllers;
 [Authorize(Roles = "Admin")]
 public class MesinController(AppDbContext db) : Controller
 {
-    public async Task<IActionResult> Index(string? q, MachineType? type, MachineStatus? status, CancellationToken ct)
+    public async Task<IActionResult> Index(
+        string? q,
+        MachineType? type,
+        MachineStatus? status,
+        string? sort,
+        int page = 1,
+        CancellationToken ct = default)
     {
         var query = db.Machines.AsNoTracking().AsQueryable();
 
@@ -30,12 +36,23 @@ public class MesinController(AppDbContext db) : Controller
             query = query.Where(m => m.Status == status.Value);
         }
 
+        var sortKey = NormalizeSort(sort);
+        query = sortKey switch
+        {
+            "code_desc" => query.OrderByDescending(m => m.MachineCode),
+            "capacity_asc" => query.OrderBy(m => m.CapacityKg).ThenBy(m => m.MachineCode),
+            "capacity_desc" => query.OrderByDescending(m => m.CapacityKg).ThenBy(m => m.MachineCode),
+            "status_asc" => query.OrderBy(m => m.Status).ThenBy(m => m.MachineCode),
+            _ => query.OrderBy(m => m.MachineCode)
+        };
+
         ViewData["Title"] = "Mesin";
         ViewBag.Query = q;
         ViewBag.Type = type?.ToString();
         ViewBag.Status = status?.ToString();
+        ViewBag.Sort = sortKey;
 
-        var machines = await query.OrderBy(m => m.MachineCode).ToListAsync(ct);
+        var machines = await query.ToPagedResultAsync(page, QueryableExtensions.DefaultPageSize, ct);
         return View(machines);
     }
 
@@ -175,6 +192,16 @@ public class MesinController(AppDbContext db) : Controller
         TempData["Success"] = $"Mesin {machine.MachineCode} berhasil dihapus.";
         return RedirectToAction(nameof(Index));
     }
+
+    private static string NormalizeSort(string? sort) =>
+        sort?.Trim().ToLowerInvariant() switch
+        {
+            "code_desc" => "code_desc",
+            "capacity_asc" => "capacity_asc",
+            "capacity_desc" => "capacity_desc",
+            "status_asc" => "status_asc",
+            _ => "code_asc"
+        };
 
     private static void Normalise(MachineFormViewModel vm)
     {

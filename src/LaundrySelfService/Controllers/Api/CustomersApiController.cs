@@ -12,6 +12,7 @@ public class CustomersApiController(AppDbContext db) : ApiControllerBase
     [HttpGet]
     public async Task<ActionResult<PagedResponse<CustomerDto>>> List(
         string? q,
+        string? sort,
         int page = 1,
         int pageSize = 25,
         CancellationToken ct = default)
@@ -26,10 +27,17 @@ public class CustomersApiController(AppDbContext db) : ApiControllerBase
                 c.Phone.Contains(term));
         }
 
+        query = sort switch
+        {
+            "name_desc" => query.OrderByDescending(c => c.FullName).ThenBy(c => c.CustomerId),
+            "phone_asc" => query.OrderBy(c => c.Phone).ThenBy(c => c.FullName),
+            "phone_desc" => query.OrderByDescending(c => c.Phone).ThenBy(c => c.FullName),
+            _ => query.OrderBy(c => c.FullName).ThenBy(c => c.CustomerId)
+        };
+
         var (currentPage, size, skip) = Paging(page, pageSize);
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderBy(c => c.FullName)
             .Skip(skip)
             .Take(size)
             .ToListAsync(ct);
