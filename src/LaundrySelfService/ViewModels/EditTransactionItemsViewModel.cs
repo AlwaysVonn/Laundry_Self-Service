@@ -6,6 +6,9 @@ public class EditTransactionItemsViewModel
 {
     public int TransactionId { get; set; }
 
+    /// <summary>Row version read when the edit page loaded.</summary>
+    public uint Version { get; set; }
+
     public string Code { get; set; } = string.Empty;
 
     public decimal ServicePrice { get; set; }

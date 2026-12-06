@@ -15,6 +15,7 @@
     <div class="card-body">
         <form asp-action="Edit" method="post" data-disable-on-submit>
             <input type="hidden" asp-for="ProductId" />
+            <input type="hidden" asp-for="Version" />
             <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
             <partial name="_Form" model="Model" />
 

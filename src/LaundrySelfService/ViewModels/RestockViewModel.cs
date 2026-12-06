@@ -6,6 +6,9 @@ public class RestockViewModel
 {
     public int ProductId { get; set; }
 
+    /// <summary>Row version read when the restock page loaded.</summary>
+    public uint Version { get; set; }
+
     [Display(Name = "Nama Produk")]
     public string ProductName { get; set; } = string.Empty;
 

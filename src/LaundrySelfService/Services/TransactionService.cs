@@ -125,7 +125,7 @@ public class TransactionService(AppDbContext db, PricingService pricing, IClock 
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new BusinessRuleException("Data berubah, coba lagi.");
+            throw new BusinessRuleException(ConcurrencyExtensions.ChangedMessage);
         }
     }
 
@@ -166,7 +166,7 @@ public class TransactionService(AppDbContext db, PricingService pricing, IClock 
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new BusinessRuleException("Data berubah, coba lagi.");
+            throw new BusinessRuleException(ConcurrencyExtensions.ChangedMessage);
         }
     }
 
@@ -204,13 +204,14 @@ public class TransactionService(AppDbContext db, PricingService pricing, IClock 
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new BusinessRuleException("Data berubah, coba lagi.");
+            throw new BusinessRuleException(ConcurrencyExtensions.ChangedMessage);
         }
     }
 
     public async Task UpdateItemsAsync(
         int transactionId,
         IReadOnlyList<NewTransactionItem> newItems,
+        uint? expectedVersion,
         CancellationToken ct)
     {
         var items = NormalizeItems(newItems);
@@ -273,13 +274,14 @@ public class TransactionService(AppDbContext db, PricingService pricing, IClock 
                 }
 
                 transaction.TotalPrice = priced.Total;
+                db.SetOriginalVersion(transaction, expectedVersion);
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
             });
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new BusinessRuleException("Data berubah, coba lagi.");
+            throw new BusinessRuleException(ConcurrencyExtensions.ChangedMessage);
         }
     }
 

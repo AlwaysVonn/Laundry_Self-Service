@@ -255,7 +255,7 @@ public class TransactionServiceTests
         {
             new NewTransactionItem(f.Deterjen.ProductId, 3),
             new NewTransactionItem(f.Softener.ProductId, 2)
-        }, CancellationToken.None);
+        }, null, CancellationToken.None);
 
         f.Db.ChangeTracker.Clear();
         var saved = await f.Db.Transactions.Include(t => t.Items).SingleAsync(t => t.TransactionId == created.TransactionId);

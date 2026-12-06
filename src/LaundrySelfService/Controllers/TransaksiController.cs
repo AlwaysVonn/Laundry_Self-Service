@@ -313,6 +313,7 @@ public class TransaksiController(
         var vm = new EditTransactionItemsViewModel
         {
             TransactionId = transaction.TransactionId,
+            Version = transaction.Version,
             Code = transaction.TransactionCode,
             ServicePrice = transaction.Service.Price,
             Items = transaction.Items
@@ -348,6 +349,7 @@ public class TransaksiController(
             await transactions.UpdateItemsAsync(
                 form.TransactionId,
                 form.Items.Select(i => new NewTransactionItem(i.ProductId, i.Quantity)).ToList(),
+                form.Version,
                 ct);
 
             TempData["Success"] = "Add-on transaksi berhasil diperbarui.";
@@ -355,6 +357,8 @@ public class TransaksiController(
         }
         catch (BusinessRuleException ex)
         {
+            // On a concurrency clash the fresh token lets a retry succeed.
+            form.Version = transaction.Version;
             ModelState.AddModelError(string.Empty, ex.Message);
             await FillProductsAsync(form, ct);
             ViewData["Title"] = $"Edit Add-on {form.Code}";

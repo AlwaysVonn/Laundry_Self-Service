@@ -45,7 +45,8 @@ public sealed record TransactionDetailDto(
     string Status,
     string StatusLabel,
     IReadOnlyList<TransactionItemDto> Items,
-    IReadOnlyList<PaymentDto> Payments);
+    IReadOnlyList<PaymentDto> Payments,
+    uint Version);
 
 public sealed record TransactionItemRequest(
     [param: Range(1, int.MaxValue, ErrorMessage = "Produk wajib dipilih.")]
@@ -69,7 +70,8 @@ public sealed record TransactionCreateRequest(
     TransactionPaymentRequest? Payment);
 
 public sealed record TransactionUpdateRequest(
-    IReadOnlyList<TransactionItemRequest> Items);
+    IReadOnlyList<TransactionItemRequest> Items,
+    uint? Version = null);
 
 public sealed record TransactionCreatedDto(
     int Id,

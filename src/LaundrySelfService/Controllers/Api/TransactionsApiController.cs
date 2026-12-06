@@ -179,7 +179,7 @@ public class TransactionsApiController(
             .Select(i => new NewTransactionItem(i.ProductId, i.Quantity))
             .ToList();
 
-        await transactions.UpdateItemsAsync(id, items, ct);
+        await transactions.UpdateItemsAsync(id, items, request.Version, ct);
         return NoContent();
     }
 
@@ -231,7 +231,8 @@ public class TransactionsApiController(
                     Labels.PaymentMethodLabel(p.Method),
                     p.AmountPaid,
                     p.PaidAt))
-                .ToList());
+                .ToList(),
+            transaction.Version);
     }
 
     private static string NormalizePaymentStatus(string? value) =>

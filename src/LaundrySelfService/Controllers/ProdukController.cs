@@ -122,8 +122,18 @@ public class ProdukController(AppDbContext db) : Controller
         product.UnitPrice = vm.UnitPrice;
         product.StockQty = vm.StockQty;
         product.MinStock = vm.MinStock;
+        db.SetOriginalVersion(product, vm.Version);
 
-        await db.SaveChangesAsync(ct);
+        if (!await db.TrySaveChangesAsync(ct))
+        {
+            // Someone saved this product after the edit page loaded. Reload the
+            // fresh token so the user can retry without losing their input.
+            await db.Entry(product).ReloadAsync(ct);
+            vm.Version = product.Version;
+            ModelState.AddModelError(string.Empty, ConcurrencyExtensions.ChangedMessage);
+            return View(vm);
+        }
+
         TempData["Success"] = $"Produk {product.Name} berhasil diperbarui.";
         return RedirectToAction(nameof(Index));
     }
@@ -161,7 +171,13 @@ public class ProdukController(AppDbContext db) : Controller
         }
 
         product.StockQty += vm.Quantity;
-        await db.SaveChangesAsync(ct);
+        db.SetOriginalVersion(product, vm.Version);
+
+        if (!await db.TrySaveChangesAsync(ct))
+        {
+            TempData["Error"] = ConcurrencyExtensions.ChangedMessage;
+            return RedirectToAction(nameof(Restock), new { id = vm.ProductId });
+        }
 
         TempData["Success"] = $"Stok {product.Name} ditambah {vm.Quantity} menjadi {product.StockQty}.";
         return RedirectToAction(nameof(Index));
@@ -198,7 +214,13 @@ public class ProdukController(AppDbContext db) : Controller
         }
 
         db.Products.Remove(product);
-        await db.SaveChangesAsync(ct);
+
+        if (!await db.TrySaveChangesAsync(ct))
+        {
+            TempData["Error"] = ConcurrencyExtensions.ChangedMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
         TempData["Success"] = $"Produk {product.Name} berhasil dihapus.";
         return RedirectToAction(nameof(Index));
     }
@@ -222,6 +244,7 @@ public class ProdukController(AppDbContext db) : Controller
     private static ProductFormViewModel ToForm(Product product) => new()
     {
         ProductId = product.ProductId,
+        Version = product.Version,
         Name = product.Name,
         UnitPrice = product.UnitPrice,
         StockQty = product.StockQty,
@@ -231,6 +254,7 @@ public class ProdukController(AppDbContext db) : Controller
     private static RestockViewModel ToRestock(Product product) => new()
     {
         ProductId = product.ProductId,
+        Version = product.Version,
         ProductName = product.Name,
         CurrentStock = product.StockQty
     };

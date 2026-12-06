@@ -91,6 +91,7 @@ public class ProductsApiController(AppDbContext db) : ApiControllerBase
         product.UnitPrice = request.UnitPrice;
         product.StockQty = request.StockQty;
         product.MinStock = request.MinStock;
+        db.SetOriginalVersion(product, request.Version);
 
         await db.SaveChangesAsync(ct);
         return NoContent();
@@ -103,6 +104,7 @@ public class ProductsApiController(AppDbContext db) : ApiControllerBase
             ?? throw new KeyNotFoundException("Produk tidak ditemukan.");
 
         product.StockQty += request.Quantity;
+        db.SetOriginalVersion(product, request.Version);
         await db.SaveChangesAsync(ct);
 
         return Ok(ToDto(product));

@@ -1,3 +1,4 @@
+using LaundrySelfService.Data;
 using LaundrySelfService.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -23,7 +24,7 @@ public sealed class ApiExceptionFilter : IExceptionFilter
             DbUpdateConcurrencyException => (
                 StatusCodes.Status409Conflict,
                 "Konflik data",
-                "Data telah berubah. Muat ulang lalu coba lagi."),
+                ConcurrencyExtensions.ChangedMessage),
             KeyNotFoundException ex => (
                 StatusCodes.Status404NotFound,
                 "Data tidak ditemukan",
