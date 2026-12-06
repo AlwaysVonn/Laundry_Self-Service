@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization;
+using LaundrySelfService.Controllers.Api;
 using LaundrySelfService.Data;
 using LaundrySelfService.Models;
 using LaundrySelfService.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,29 +43,41 @@ builder.Services
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
 
-        // API clients must receive status codes, not redirects to the login page.
-        options.Events.OnRedirectToLogin = context =>
+        // API clients must receive JSON status responses, not redirects to the login page.
+        options.Events.OnRedirectToLogin = async context =>
         {
             if (context.Request.Path.StartsWithSegments("/api"))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                return Task.CompletedTask;
+                await context.Response.WriteAsJsonAsync(new ProblemDetails
+                {
+                    Status = StatusCodes.Status401Unauthorized,
+                    Title = "Tidak terautentikasi",
+                    Detail = "Silakan login terlebih dahulu.",
+                    Instance = context.Request.Path
+                });
+                return;
             }
 
             context.Response.Redirect(context.RedirectUri);
-            return Task.CompletedTask;
         };
 
-        options.Events.OnRedirectToAccessDenied = context =>
+        options.Events.OnRedirectToAccessDenied = async context =>
         {
             if (context.Request.Path.StartsWithSegments("/api"))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return Task.CompletedTask;
+                await context.Response.WriteAsJsonAsync(new ProblemDetails
+                {
+                    Status = StatusCodes.Status403Forbidden,
+                    Title = "Akses ditolak",
+                    Detail = "Anda tidak memiliki izin untuk mengakses endpoint ini.",
+                    Instance = context.Request.Path
+                });
+                return;
             }
 
             context.Response.Redirect(context.RedirectUri);
-            return Task.CompletedTask;
         };
     });
 
@@ -74,7 +89,11 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<ApiExceptionFilter>();
+builder.Services
+    .AddControllersWithViews()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
